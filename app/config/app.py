@@ -1,0 +1,13 @@
+from srv.config import env as _env
+
+name = _env("APP_NAME", "Circus")
+env = _env("APP_ENV", "production")
+debug = _env("APP_DEBUG", False)
+key = _env("APP_KEY")
+url = _env("APP_URL", "http://localhost:8000")
+log_level = _env("LOG_LEVEL", "INFO")
+
+# run on every request, in order
+middleware = ["security_headers", "session", "user", "csrf"]
+
+cors_origins = []
