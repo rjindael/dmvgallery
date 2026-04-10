@@ -1,0 +1,247 @@
+import { page, navigation } from "./state.svelte.js"
+import * as progress from "./progress.js"
+
+let resolveComponent = null
+let swapHook = null
+let controller = null
+const prefetched = new Map()
+const PREFETCH_TTL = 30_000
+
+export function setup(resolve, onSwap) {
+    resolveComponent = resolve
+    swapHook = onSwap
+}
+
+function hasFiles(data) {
+    if (!data || typeof data !== "object") return false
+    return Object.values(data).some(v => v instanceof File || v instanceof Blob || v instanceof FileList ||
+        (Array.isArray(v) && v.some(x => x instanceof File)))
+}
+
+function toFormData(data) {
+    const fd = new FormData()
+    for (const [k, v] of Object.entries(data)) {
+        if (v instanceof FileList) {
+            for (const f of v) fd.append(k, f)
+        } else if (Array.isArray(v)) {
+            v.forEach(x => fd.append(k, x))
+        } else if (v !== undefined && v !== null) {
+            fd.append(k, v instanceof Blob ? v : String(v))
+        }
+    }
+    return fd
+}
+
+function buildUrl(url, data) {
+    const u = new URL(url, window.location.href)
+    if (data) {
+        for (const [k, v] of Object.entries(data)) {
+            if (v === undefined || v === null || v === "") u.searchParams.delete(k)
+            else u.searchParams.set(k, v)
+        }
+    }
+    return u
+}
+
+function headers(extra = {}) {
+    return {
+        "X-Circus": "true",
+        "X-Circus-Version": page.version,
+        "X-Requested-With": "XMLHttpRequest",
+        Accept: "text/html, application/xhtml+xml",
+        ...(page.props?.csrf_token ? { "X-CSRF-Token": page.props.csrf_token } : {}),
+        ...extra,
+    }
+}
+
+async function request(url, { method = "get", data, only = [], signal, headers: extra = {} }) {
+    method = method.toLowerCase()
+    const init = { method: method.toUpperCase(), headers: headers(extra), signal, credentials: "same-origin" }
+    if (only.length) {
+        init.headers["X-Circus-Partial-Data"] = only.join(",")
+        init.headers["X-Circus-Partial-Component"] = page.component
+    }
+    let target = new URL(url, window.location.href)
+    if (method === "get") {
+        target = buildUrl(url, data)
+    } else if (data) {
+        if (hasFiles(data)) {
+            init.body = toFormData(data)
+        } else {
+            init.body = JSON.stringify(data)
+            init.headers["Content-Type"] = "application/json"
+        }
+    }
+    return fetch(target, init)
+}
+
+function showHtml(html) {
+    const overlay = document.createElement("div")
+    Object.assign(overlay.style, {
+        position: "fixed", inset: "0", background: "rgba(0,0,0,.6)", zIndex: "99999", padding: "40px",
+    })
+    const frame = document.createElement("iframe")
+    Object.assign(frame.style, { width: "100%", height: "100%", border: "0", borderRadius: "8px", background: "#fff" })
+    overlay.appendChild(frame)
+    overlay.addEventListener("click", () => overlay.remove())
+    document.body.appendChild(overlay)
+    frame.contentDocument.open()
+    frame.contentDocument.write(html)
+    frame.contentDocument.close()
+}
+
+export async function swap(next, { replace = false, preserveScroll = false, preserveState = false, push = true } = {}) {
+    const component = await resolveComponent(next.component)
+    if (!preserveState || next.component !== page.component) {
+        swapHook?.(component, next)
+    } else {
+        swapHook?.(component, next, true)
+    }
+    if (next.props && page.component === next.component && preserveState) {
+        Object.assign(page.props, next.props)
+    } else {
+        page.props = next.props
+    }
+    page.component = next.component
+    page.url = next.url
+    page.version = next.version
+    page.head = next.head || {}
+    applyHead()
+
+    if (push) {
+        const state = { circus: true, page: JSON.parse(JSON.stringify(next)) }
+        if (replace || next.url === window.location.pathname + window.location.search) {
+            history.replaceState(state, "", next.url)
+        } else {
+            history.pushState(state, "", next.url)
+        }
+    }
+    if (!preserveScroll) {
+        const hash = new URL(next.url, window.location.href).hash
+        const target = hash && document.getElementById(hash.slice(1))
+        if (target) target.scrollIntoView()
+        else window.scrollTo(0, 0)
+    }
+}
+
+function applyHead() {
+    const name = page.props?.app?.name
+    const title = page.head?.title
+    document.title = title ? (name ? `${title} · ${name}` : title) : (name || document.title)
+}
+
+export async function visit(url, options = {}) {
+    const { method = "get", onStart, onSuccess, onError, onFinish } = options
+    controller?.abort()
+    controller = new AbortController()
+    navigation.active = true
+    navigation.url = url
+    progress.start()
+    onStart?.()
+
+    try {
+        let res
+        const key = buildUrl(url, options.data).href
+        const cached = method === "get" && !options.only?.length ? prefetched.get(key) : null
+        if (cached && Date.now() - cached.at < PREFETCH_TTL) {
+            res = (await cached.promise).clone()
+            prefetched.delete(key)
+        } else {
+            res = await request(url, { ...options, signal: controller.signal })
+        }
+
+        if (res.status === 409 && res.headers.get("X-Circus-Location")) {
+            window.location.href = res.headers.get("X-Circus-Location")
+            return
+        }
+        if (res.headers.get("X-Circus") === "true") {
+            const next = await res.json()
+            await swap(next, options)
+            const errors = next.props?.errors || {}
+            if (Object.keys(errors).length) onError?.(errors)
+            else onSuccess?.(next)
+            return next
+        }
+        if (res.status === 422) {
+            const body = await res.json()
+            page.props = { ...page.props, errors: Object.fromEntries(Object.entries(body.errors || {}).map(([k, v]) => [k, v[0]])) }
+            onError?.(page.props.errors)
+            return
+        }
+        const text = await res.text()
+        if (method === "get" && res.ok) {
+            window.location.href = res.url
+        } else {
+            showHtml(text)
+        }
+    } catch (e) {
+        if (e.name !== "AbortError") throw e
+    } finally {
+        navigation.active = false
+        navigation.url = null
+        progress.done()
+        onFinish?.()
+    }
+}
+
+export function prefetch(url) {
+    const key = new URL(url, window.location.href).href
+    const hit = prefetched.get(key)
+    if (hit && Date.now() - hit.at < PREFETCH_TTL) return
+    prefetched.set(key, { at: Date.now(), promise: request(url, {}) })
+}
+
+export const router = {
+    visit,
+    prefetch,
+    get: (url, data, opts = {}) => visit(url, { ...opts, method: "get", data }),
+    post: (url, data, opts = {}) => visit(url, { ...opts, method: "post", data }),
+    put: (url, data, opts = {}) => visit(url, { ...opts, method: "put", data }),
+    patch: (url, data, opts = {}) => visit(url, { ...opts, method: "patch", data }),
+    delete: (url, opts = {}) => visit(url, { ...opts, method: "delete" }),
+    reload: (opts = {}) => visit(window.location.pathname + window.location.search, {
+        preserveScroll: true, preserveState: true, replace: true, ...opts,
+    }),
+}
+
+export function listen() {
+    window.addEventListener("popstate", async event => {
+        if (event.state?.circus) {
+            await swap(event.state.page, { push: false, preserveScroll: true })
+        } else {
+            window.location.reload()
+        }
+    })
+}
+
+function shouldIntercept(event, a) {
+    return !(
+        event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+        event.shiftKey || event.altKey || a.target === "_blank" || a.hasAttribute("download") ||
+        a.origin !== window.location.origin || a.dataset.native !== undefined
+    )
+}
+
+/** use:link on any <a> to navigate without a full reload */
+export function link(node, opts = {}) {
+    let options = opts
+    function click(event) {
+        if (!shouldIntercept(event, node)) return
+        event.preventDefault()
+        visit(node.href, options)
+    }
+    function hover() {
+        if (options.prefetch !== false) prefetch(node.href)
+    }
+    node.addEventListener("click", click)
+    node.addEventListener("mouseenter", hover)
+    node.addEventListener("touchstart", hover, { passive: true })
+    return {
+        update(next) { options = next || {} },
+        destroy() {
+            node.removeEventListener("click", click)
+            node.removeEventListener("mouseenter", hover)
+            node.removeEventListener("touchstart", hover)
+        },
+    }
+}
