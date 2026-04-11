@@ -1,45 +1,60 @@
 import { defineConfig } from "vite"
-import { svelte } from "@sveltejs/vite-plugin-svelte"
-import { vitePreprocess } from "@sveltejs/vite-plugin-svelte"
+import { svelte, vitePreprocess } from "@sveltejs/vite-plugin-svelte"
+import tailwindcss from "@tailwindcss/vite"
+import { fileURLToPath } from "node:url"
+import fs from "node:fs"
+import path from "node:path"
 
-const svelteConfig = {
-    preprocess: vitePreprocess(),
-}
+const root = fileURLToPath(new URL(".", import.meta.url))
+const hotFile = path.join(root, "app/static/hot")
 
-const tailwindConfig = {
-    content: ["./ui/**/*.{html,js,svelte,ts}"],
-    theme: {
-        extend: {},
-    },
-    plugins: [],
-}
-
-const postcssConfig = {
-    plugins: {
-        tailwindcss: tailwindConfig,
-        autoprefixer: {},
-    },
+// lets the python side know the dev server is up so it serves HMR tags
+function circusHot() {
+    return {
+        name: "circus-hot",
+        configureServer(server) {
+            server.httpServer?.once("listening", () => {
+                const { port } = server.httpServer.address()
+                const host = server.config.server.hmr?.host || "localhost"
+                fs.mkdirSync(path.dirname(hotFile), { recursive: true })
+                fs.writeFileSync(hotFile, `http://${host}:${port}`)
+            })
+            const clean = () => fs.rmSync(hotFile, { force: true })
+            process.on("exit", clean)
+            process.on("SIGINT", () => process.exit())
+            process.on("SIGTERM", () => process.exit())
+        },
+    }
 }
 
 export default defineConfig({
-    plugins: [svelte(svelteConfig)],
-    root: "ui",
+    plugins: [tailwindcss(), svelte({ preprocess: vitePreprocess() }), circusHot()],
+    root: "app/ui",
+    base: "/static/build/",
+    resolve: {
+        alias: {
+            circus: path.join(root, "srv/ui/index.js"),
+        },
+    },
     build: {
-        outDir: "../app/static/build",
+        outDir: "../static/build",
         emptyOutDir: true,
         manifest: true,
         rollupOptions: {
-            input: "ui/js/app.js",
+            input: "app/ui/app.js",
         },
     },
     server: {
+        host: process.env.VITE_HOST || "localhost",
         port: 5173,
         strictPort: true,
+        cors: true,
+        origin: process.env.VITE_ORIGIN || "http://localhost:5173",
         hmr: {
-            host: "localhost",
+            host: process.env.VITE_HMR_HOST || "localhost",
         },
-    },
-    css: {
-        postcss: postcssConfig,
+        fs: {
+            allow: [root],
+        },
     },
 })
