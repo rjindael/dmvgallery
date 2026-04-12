@@ -1,3 +1,7 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@source "./";
+
+:root {
+    --circus-progress: #e11d48;
+}

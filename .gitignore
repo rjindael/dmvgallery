@@ -192,3 +192,7 @@ __marimo__/
 # Circus Frontend UI
 # ... and Node/Bun stuffs
 node_modules/
+
+# Circus
+app/static/build/
+app/static/hot
