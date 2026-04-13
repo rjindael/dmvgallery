@@ -1,8 +1,10 @@
 import "./app.css"
-import App from "./App.svelte"
+import { createApp } from "circus"
+import Layout from "./layouts/Layout.svelte"
 
-const app = new App({
-    target: document.getElementById("app")
+const pages = import.meta.glob("./pages/**/*.svelte")
+
+createApp({
+    resolve: name => pages[`./pages/${name}.svelte`]?.(),
+    layout: Layout,
 })
-
-export default app
