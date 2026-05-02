@@ -1,0 +1,9 @@
+.git
+.env
+node_modules
+app/static/build
+app/static/hot
+**/__pycache__
+.pytest_cache
+.venv
+venv

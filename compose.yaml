@@ -1,0 +1,55 @@
+name: circus
+
+x-app: &app
+  build: .
+  env_file: .env
+  environment: &app-env
+    DB_HOST: db
+    DB_PORT: 5432
+    APP_ENV: ${APP_ENV:-production}
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *app
+    command: web
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *app
+    command: worker
+    environment:
+      <<: *app-env
+      MIGRATE_ON_START: "false"
+
+  db:
+    image: docker.io/library/postgres:17-alpine
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-circus}
+      POSTGRES_USER: ${DB_USERNAME:-circus}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-circus}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres.conf:/etc/postgresql/postgresql.conf:ro
+    ports:
+      - "127.0.0.1:${DB_FORWARD_PORT:-5432}:5432"
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  pgdata:
