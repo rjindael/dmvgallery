@@ -5,7 +5,7 @@ Lightweight Python MVC+ORM website template using Svelte & Postgres 🎪
 Circus draws inspiration upon the existing [Laravel web framework](https://github.com/laravel/framework) (including the [Eloquent ORM](https://laravel.com/docs/12.x/eloquent)), but with several key distinctions:
 
 - Implemented as a distinct Python web framework
-- Built-in user auth & session handling (with bare minimum extensibility )
+- Built-in user auth & session handling (with bare minimum extensibility)
 - No separation between the framework and the template; fork Circus to create your own website, as Circus itself is a template.
   - Create your app in `app/`
   - Actual WSGI framework is abstracted away in `srv/`
@@ -14,6 +14,7 @@ Circus draws inspiration upon the existing [Laravel web framework](https://githu
     - Tailwind included & encouraged
   - More granular migration system for extra details in tables, as DB engine is not agnostic (currently solely Postgres)
   - Emphasis on minimizing resource usage, with a relatively more lightweight testing environment than Sail while still utilizing Docker
+  - Postgres does everything: sessions, cache, job queue and scheduler all live in the database. No redis.
 
 The ultimate goal of Circus is to enable rapid prototyping of complex websites with the extensibility and ease-of-use provided by Laravel, while being more lightweight & simple on the whole.
 
@@ -21,18 +22,184 @@ The ultimate goal of Circus is to enable rapid prototyping of complex websites w
 
 ### Prerequisites
 
-- Python v3.10+
+- Python v3.11+
 - Bun v1.3+
-- Docker
+- Docker (or Podman)
 
 ### Installation
 
-TODO
+```sh
+git clone https://github.com/rjindael/circus mysite && cd mysite
+cp .env.example .env
+pip install -r requirements-dev.txt
+bun install
+python circus.py key:generate
+
+docker compose up -d db          # or point DB_* at your own postgres
+python circus.py migrate --seed
+
+bun run dev                      # vite, with HMR
+python circus.py serve           # http://localhost:8000
+```
+
+Or run everything in containers:
+
+```sh
+docker compose -f compose.yaml -f compose.dev.yaml up    # dev, with code mounted + vite
+docker compose up -d --build                             # production: gunicorn + worker + postgres
+```
+
+### Layout
+
+```
+app/
+  config/        plain python modules, read with config("app.name")
+  controllers/   classes or functions that take a request
+  db/
+    migrations/  up(schema) / down(schema)
+    seeders/
+  jobs/          @job functions for the queue
+  models/
+  ui/
+    pages/       svelte page components, rendered with render("Name")
+    layouts/
+  routes.py
+  schedule.py
+srv/             the framework
+```
+
+### Routes and controllers
+
+```python
+from srv.http.router import router
+
+router.get("/", home, name="home")
+router.get("/plates/{plate:int}", (PlateController, "show"), name="plates.show")
+router.resource("posts", PostController)
+
+with router.group(prefix="/admin", middleware=["auth"], name="admin."):
+    router.get("/", (AdminController, "index"), name="index")
+```
+
+Handler arguments annotated with a model are looked up for you (and 404 when missing):
+
+```python
+class PlateController:
+    def show(self, request, plate: Plate):
+        return render("Plates/Show", {"plate": plate}, title=plate.text)
+```
+
+Handlers can return a `Response`, a string (html), a dict/list/model (json) or `None` (204).
+
+### Views
+
+`render("Plates/Show", props)` renders `app/ui/pages/Plates/Show.svelte`. The first request gets a full HTML page with the props embedded. After that the client navigates over fetch and only swaps the page component, similar to Inertia.
+
+```svelte
+<script>
+    import { Link, useForm, router } from "circus"
+
+    let { plate, comments } = $props()
+    const form = useForm({ body: "" })
+</script>
+
+<Link href="/plates">Back</Link>
+<form onsubmit={e => { e.preventDefault(); form.post(`/plates/${plate.id}/comments`) }}>
+    <textarea bind:value={form.data.body}></textarea>
+    {#if form.errors.body}<p>{form.errors.body}</p>{/if}
+</form>
+```
+
+- Links prefetch on hover
+- Props can be callables (only evaluated when sent) or `lazy(...)` (only sent when asked for with `router.reload({ only: ["stats"] })`)
+- `share(fn)` merges props into every page
+- Pages may `export const layout = ...` (or `false`) to swap out the default layout
+
+### Models
+
+```python
+from srv.db import Model, BelongsTo, HasMany
+
+class Plate(Model):
+    fillable = ["text", "state_code", "status"]
+    casts = {"meta": "json"}
+    soft_deletes = True
+
+    state = BelongsTo("State", foreign_key="state_code", owner_key="code")
+    votes = HasMany("Vote")
+
+    def scope_denied(cls, q):
+        return q.where("status", "denied")
+
+Plate.denied().with_("state").where_search("search", "cat").latest().paginate(page, 24)
+Plate.create(text="L8R G8R", state_code="CA")
+plate.votes                      # lazy loaded
+Plate.with_count("votes").get()  # votes_count
+```
+
+The query builder is usable on its own too: `table("plates").where(...).upsert(...)`. It has keyset `chunk()`, `estimate()` (planner row counts, for huge tables), jsonb containment, full text search and `COPY` bulk loading.
+
+### Migrations
+
+```python
+def up(schema):
+    schema.create_enum("plate_status", ["approved", "denied", "unknown"])
+    with schema.create("plates") as t:
+        t.id()
+        t.citext("text").index()
+        t.enum("status", "plate_status").default("unknown")
+        t.jsonb("meta").default({})
+        t.tsvector("search").generated("to_tsvector('simple', text)").gin()
+        t.timestamps()
+        t.index(["state_code", "status"], where="status = 'denied'")
+
+
+def down(schema):
+    schema.drop("plates")
+```
+
+### Jobs and scheduling
+
+```python
+from srv.queue import job
+
+@job(queue="scrape", retries=3, backoff=60)
+def scrape_state(code): ...
+
+scrape_state.dispatch("CA")
+```
+
+```python
+# app/schedule.py
+scheduler.cron("0 4 * * *").dispatch(scrape_state, "CA")
+```
+
+Workers (`queue:work`) claim jobs with `FOR UPDATE SKIP LOCKED` and wait on `LISTEN/NOTIFY`, so they're idle when there's nothing to do.
 
 ### CLI
 
-Circus cli is liek artisan.
-TODO
+`python circus.py <command>`, like artisan:
+
+| command | |
+| --- | --- |
+| `serve` | dev server, reloads on change |
+| `routes` | list routes |
+| `shell` | repl with models loaded |
+| `migrate`, `migrate:rollback`, `migrate:fresh`, `migrate:status` | migrations (`--pretend` prints SQL) |
+| `db:seed`, `db:psql` | |
+| `make:model -m -c`, `make:migration`, `make:controller -r`, `make:page`, `make:job`, `make:seeder` | generators |
+| `queue:work`, `queue:failed`, `queue:retry` | jobs |
+| `schedule:run`, `schedule:list` | scheduler |
+| `key:generate`, `cache:clear`, `session:gc`, `test` | |
+
+### Testing
+
+```sh
+createdb circus_test   # or let docker do it
+python circus.py test
+```
+
+`srv.testing.TestClient` drives the app without a server, keeps cookies and CSRF tokens between requests and can read page props straight out of responses.
 
 ## License
 
