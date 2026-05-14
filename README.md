@@ -192,6 +192,17 @@ Workers (`queue:work`) claim jobs with `FOR UPDATE SKIP LOCKED` and wait on `LIS
 | `schedule:run`, `schedule:list` | scheduler |
 | `key:generate`, `cache:clear`, `session:gc`, `test` | |
 
+Your own commands go in `app/commands.py`:
+
+```python
+from srv.cli import arg, command, out
+
+@command("plates:count", "how many plates we have")
+@arg("--state")
+def plates_count(args):
+    out(Plate.where("state_code", args.state).count())
+```
+
 ### Testing
 
 ```sh

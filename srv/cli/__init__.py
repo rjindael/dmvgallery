@@ -413,9 +413,19 @@ def test(args):
     os.execvp(sys.executable, [sys.executable, "-m", "pytest", *args.rest])
 
 
+def _load_app_commands():
+    import importlib
+    try:
+        importlib.import_module("app.commands")
+    except ModuleNotFoundError as e:
+        if e.name != "app.commands":
+            raise
+
+
 def main(argv=None):
     load_env()
     sys.path.insert(0, str(ROOT))
+    _load_app_commands()
     parser = argparse.ArgumentParser(prog="circus", description="🎪 circus")
     sub = parser.add_subparsers(dest="command", metavar="<command>")
     for name, fn in commands.items():
