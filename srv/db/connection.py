@@ -123,7 +123,7 @@ def _run(sql, params, fetch):
     for fn in _listeners:
         fn(sql, params, ms)
     if ms > config("database.slow_query_ms", 500):
-        log.warning("slow query (%.0fms): %s", ms, sql)
+        log.warning("slow query (%.0fms): %s", ms, sql if len(sql) < 300 else sql[:300] + "...")
     return result
 
 
