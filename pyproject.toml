@@ -1,14 +1,17 @@
 [project]
-name = "circus"
+name = "dmvgallery"
 version = "1.0.0"
 license = {text = "AGPL-3.0"}
-description = "Lightweight Python MVC+ORM website template using Svelte & Postgres"
+description = "Every rejected vanity plate in America, from public records"
 requires-python = ">=3.11"
 dependencies = [
     "python-dotenv>=1.0.0",
     "psycopg[binary]>=3.2",
     "psycopg-pool>=3.2",
     "gunicorn>=23.0",
+    "openpyxl>=3.1",
+    "xlrd>=2.0",
+    "pypdf>=5.0",
 ]
 
 [project.optional-dependencies]
