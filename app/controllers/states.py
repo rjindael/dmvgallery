@@ -1,0 +1,31 @@
+from app import stats
+from app.controllers.shared import cards
+from app.models.plate import Plate
+from app.models.source import Source
+from app.models.state import State
+from srv.http.errors import abort
+from srv.view import render
+
+
+class StateController:
+    def index(self, request):
+        return render("States/Index", {"states": stats.by_state()}, title="States")
+
+    def show(self, request, slug):
+        state = State.where("slug", slug).first()
+        if state is None:
+            abort(404)
+        row = next((s for s in stats.by_state() if s["code"] == state.code), {})
+        sources = Source.where("state_code", state.code).order_by("year_from").get()
+        return render("States/Show", {
+            "state": {**state.to_dict(), **row},
+            "sources": [{**s.to_dict(), "years": s.years} for s in sources],
+            "years": lambda: stats.by_year(state.code),
+            "reasons": lambda: stats.reasons(state.code, 8),
+            "stories": lambda: cards(Plate.in_state(state.code).with_story().in_random_order().limit(6).get()),
+            "plates": lambda: cards(Plate.in_state(state.code).random(24).get()) or cards(
+                Plate.in_state(state.code).limit(24).get()
+            ),
+        }, title=state.name, head={
+            "description": f"{state.plates_count:,} personalized plates from {state.name} public records.",
+        })
