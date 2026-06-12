@@ -1,11 +1,34 @@
 """
 Define web routes for your Circus application.
 """
+from app.controllers import api
 from app.controllers.auth import AuthController
-from app.controllers.home import home
+from app.controllers.check import CheckController
+from app.controllers.game import GameController
+from app.controllers.home import HomeController
+from app.controllers.plates import PlateController
+from app.controllers.states import StateController
 from srv.http.router import router
 
-router.get("/", home, name="home")
+router.get("/", (HomeController, "index"), name="home")
+router.get("/about", (HomeController, "about"), name="about")
+router.get("/sources", (HomeController, "sources"), name="sources")
+router.get("/stats", (HomeController, "stats"), name="stats")
+router.get("/wall", (HomeController, "wall"), name="wall")
+
+router.get("/plates", (PlateController, "index"), name="plates.index")
+router.get("/plates/random", (PlateController, "random"), name="plates.random")
+router.get("/plates/{plate:int}", (PlateController, "show"), name="plates.show")
+router.post("/plates/{plate:int}/favorite", (PlateController, "favorite"), name="plates.favorite", middleware=["auth"])
+router.get("/favorites", (PlateController, "favorites"), name="favorites", middleware=["auth"])
+
+router.get("/states", (StateController, "index"), name="states.index")
+router.get("/states/{slug:slug}", (StateController, "show"), name="states.show")
+
+router.get("/play", (GameController, "show"), name="play")
+router.post("/play/{plate:int}", (GameController, "guess"), name="play.guess", middleware=["throttle:120,1"])
+
+router.get("/check", (CheckController, "index"), name="check")
 
 with router.group(middleware=["guest"]):
     router.get("/login", (AuthController, "login_form"), name="login")
@@ -15,4 +38,18 @@ with router.group(middleware=["guest"]):
 
 router.post("/logout", (AuthController, "logout"), name="logout", middleware=["auth"])
 
-router.get("/api/health", lambda request: {"ok": True})
+api_group = {
+    "prefix": "/api",
+    "name": "api.",
+    "middleware": ["cors", "throttle:300,1"],
+    "without": ["session", "user", "csrf"],
+}
+
+with router.group(**api_group):
+    router.get("/health", api.health, name="health")
+    router.get("/plates", api.plates, name="plates")
+    router.get("/plates/random", api.random, name="random")
+    router.get("/plates/{plate:int}", api.plate, name="plate")
+    router.get("/states", api.states, name="states")
+    router.get("/stats", api.summary, name="stats")
+    router.get("/check", api.check, name="check")
