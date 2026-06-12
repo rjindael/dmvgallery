@@ -1,0 +1,109 @@
+"""
+Aggregates for the home page, state pages and /stats. All of it is cached;
+the numbers only move when a scrape lands (which clears stats:*).
+"""
+from srv import cache
+from srv.db import scalar, select
+
+TTL = 6 * 3600
+
+# things that come up over and over in rejected plates
+PATTERNS = [
+    "69", "420", "666", "FCK", "FUK", "FU", "WTF", "ASS", "AZZ", "BTCH", "SHT", "SEX", "DIK", "POOP",
+    "FART", "DVL", "HELL", "GOD", "JESUS", "KKK", "NAZI", "HTLR", "COP", "PIG", "BOOB", "B00B", "HOE",
+    "THC", "WEED", "BEER", "DRNK", "GUN", "KILL", "BLM", "MAGA", "TRUMP", "BIDEN", "OBAMA", "LOL", "OMG",
+]
+
+
+def overview():
+    def compute():
+        row = select(
+            "SELECT count(*) AS plates, "
+            "count(*) FILTER (WHERE status = 'denied') AS denied, "
+            "count(*) FILTER (WHERE status = 'approved') AS approved, "
+            "count(*) FILTER (WHERE status = 'banned') AS banned, "
+            "count(*) FILTER (WHERE status = 'recalled') AS recalled, "
+            "count(*) FILTER (WHERE has_story) AS stories, "
+            "count(DISTINCT state_code) AS states, "
+            "min(year) AS first_year, max(year) AS last_year "
+            "FROM plates"
+        )[0]
+        row["sources"] = scalar("SELECT count(*) FROM sources WHERE rows_count > 0")
+        row["guesses"] = scalar("SELECT count(*) FROM guesses")
+        return row
+    return cache.remember("stats:overview", TTL, compute)
+
+
+def by_state():
+    return cache.remember("stats:by_state", TTL, lambda: select(
+        "SELECT s.code, s.name, s.slug, s.tile_x, s.tile_y, s.style, s.caption, "
+        "count(p.id) AS plates, "
+        "count(p.id) FILTER (WHERE p.status = 'denied') AS denied, "
+        "count(p.id) FILTER (WHERE p.status = 'approved') AS approved, "
+        "count(p.id) FILTER (WHERE p.status = 'banned') AS banned, "
+        "count(p.id) FILTER (WHERE p.status = 'recalled') AS recalled, "
+        "min(p.year) AS first_year, max(p.year) AS last_year "
+        "FROM states s LEFT JOIN plates p ON p.state_code = s.code "
+        "GROUP BY s.code ORDER BY s.name"
+    ))
+
+
+def by_year(state=None):
+    key = f"stats:by_year:{state or 'all'}"
+    where = "WHERE year IS NOT NULL" + (" AND state_code = %s" if state else "")
+    return cache.remember(key, TTL, lambda: select(
+        "SELECT year, count(*) AS plates, "
+        "count(*) FILTER (WHERE status = 'denied') AS denied, "
+        "count(*) FILTER (WHERE status = 'approved') AS approved, "
+        "count(*) FILTER (WHERE status IN ('banned', 'recalled')) AS listed "
+        f"FROM plates {where} GROUP BY year ORDER BY year",
+        [state] if state else None,
+    ))
+
+
+def reasons(state=None, limit=12):
+    key = f"stats:reasons:{state or 'all'}"
+    where = "WHERE reason IS NOT NULL" + (" AND state_code = %s" if state else "")
+    return cache.remember(key, TTL, lambda: select(
+        f"SELECT reason, count(*) AS plates FROM plates {where} GROUP BY reason ORDER BY plates DESC LIMIT {int(limit)}",
+        [state] if state else None,
+    ))
+
+
+def patterns():
+    def compute():
+        rows = select(
+            "SELECT pat, count(p.id) AS plates, count(DISTINCT p.state_code) AS states "
+            "FROM unnest(%s::text[]) AS pat JOIN plates p ON p.normalized LIKE '%%' || pat || '%%' "
+            "AND p.status <> 'approved' GROUP BY pat ORDER BY plates DESC",
+            [PATTERNS],
+        )
+        return rows
+    return cache.remember("stats:patterns", TTL, compute)
+
+
+def everywhere(limit=24):
+    """Plates rejected in the most states at once."""
+    return cache.remember("stats:everywhere", TTL, lambda: select(
+        "SELECT normalized, min(text) AS text, count(DISTINCT state_code) AS states, "
+        "array_agg(DISTINCT state_code ORDER BY state_code) AS codes, min(id) AS id "
+        "FROM plates WHERE status <> 'approved' AND length(normalized) >= 3 "
+        f"GROUP BY normalized HAVING count(DISTINCT state_code) > 2 ORDER BY states DESC, normalized LIMIT {int(limit)}"
+    ))
+
+
+def approval_rate():
+    """For reviewed applications only: how often the committee says yes."""
+    return cache.remember("stats:approval_rate", TTL, lambda: select(
+        "SELECT reason_code, max(reason) AS reason, count(*) AS plates, "
+        "round(avg((status = 'approved')::int) * 100, 1) AS approved_pct "
+        "FROM plates WHERE reason_code IS NOT NULL AND status IN ('approved', 'denied') "
+        "GROUP BY reason_code ORDER BY reason_code"
+    ))
+
+
+def players():
+    return cache.remember("stats:players", 300, lambda: select(
+        "SELECT count(*) AS guesses, count(DISTINCT session_id) AS players, "
+        "round(avg(correct::int) * 100, 1) AS accuracy FROM guesses"
+    )[0])
