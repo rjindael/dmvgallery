@@ -1,6 +1,6 @@
 from srv.config import env as _env
 
-name = _env("APP_NAME", "Circus")
+name = _env("APP_NAME", "DMV Gallery")
 env = _env("APP_ENV", "production")
 debug = _env("APP_DEBUG", False)
 key = _env("APP_KEY")
@@ -10,4 +10,5 @@ log_level = _env("LOG_LEVEL", "INFO")
 # run on every request, in order
 middleware = ["security_headers", "session", "user", "csrf"]
 
-cors_origins = []
+# the json api is public
+cors_origins = ["*"]
