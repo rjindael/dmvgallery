@@ -15,4 +15,5 @@ with router.group(middleware=["guest"]):
 
 router.post("/logout", (AuthController, "logout"), name="logout", middleware=["auth"])
 
-router.get("/api/health", lambda request: {"ok": True})
+with router.group(prefix="/api", without=["session", "user", "csrf"]):
+    router.get("/health", lambda request: {"ok": True})
