@@ -1,0 +1,81 @@
+from app import stats
+from app.models.guess import Guess
+from app.models.plate import Plate
+from srv.db import execute, select_one, transaction
+from srv.http.errors import abort
+from srv.http.response import redirect
+from srv.view import render
+
+HIDDEN_UNTIL_GUESSED = ("status", "reviewer_comments", "reason", "reason_code")
+
+
+def score(session):
+    return session.get("game") or {"played": 0, "correct": 0, "streak": 0, "best": 0}
+
+
+def playable():
+    return (
+        Plate.query()
+        .with_story()
+        .where_in("status", ["approved", "denied"])
+        .where_not_null("customer_meaning")
+    )
+
+
+class GameController:
+    def show(self, request):
+        sid = request.session.id
+        reveal = request.int("reveal", 0)
+        if reveal:
+            guess = Guess.where({"plate_id": reveal, "session_id": sid}).first()
+            plate = Plate.find(reveal) if guess else None
+            if plate:
+                return render("Play", {
+                    "mode": "reveal",
+                    "plate": plate.to_dict(),
+                    "guess": {"denied": guess.denied, "correct": guess.correct},
+                    "crowd": {"guesses": plate.guesses_count, "denied": plate.guesses_denied},
+                    "score": score(request.session),
+                }, title="You're the DMV")
+
+        plate = (
+            playable()
+            .where_raw("NOT EXISTS (SELECT 1 FROM guesses g WHERE g.plate_id = plates.id AND g.session_id = %s)", sid)
+            .in_random_order()
+            .first()
+        )
+        if plate is None:
+            return render("Play", {"mode": "done", "score": score(request.session)}, title="You're the DMV")
+        shown = {k: v for k, v in plate.to_dict().items() if k not in HIDDEN_UNTIL_GUESSED}
+        return render("Play", {
+            "mode": "guess",
+            "plate": shown,
+            "score": score(request.session),
+            "players": lambda: stats.players(),
+        }, title="You're the DMV")
+
+    def guess(self, request, plate: Plate):
+        if plate.status not in ("approved", "denied") or not plate.customer_meaning:
+            abort(422, "That plate isn't part of the game")
+        data = request.validate({"denied": "required|bool"})
+        correct = data["denied"] == (plate.status == "denied")
+        with transaction():
+            row = select_one(
+                "INSERT INTO guesses (plate_id, user_id, session_id, denied, correct) VALUES (%s, %s, %s, %s, %s) "
+                "ON CONFLICT (plate_id, session_id) DO NOTHING RETURNING id",
+                [plate.id, request.user.id if request.user else None, request.session.id, data["denied"], correct],
+            )
+            if row:
+                execute(
+                    "UPDATE plates SET guesses_count = guesses_count + 1, guesses_denied = guesses_denied + %s "
+                    "WHERE id = %s",
+                    [int(data["denied"]), plate.id],
+                )
+        if row:
+            s = score(request.session)
+            s["played"] += 1
+            s["correct"] += int(correct)
+            s["streak"] = s["streak"] + 1 if correct else 0
+            s["best"] = max(s["best"], s["streak"])
+            request.session["game"] = s
+        return redirect(f"/play?reveal={plate.id}", 303)
