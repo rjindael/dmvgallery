@@ -31,8 +31,9 @@ PARAM = re.compile(r"\{(\w+)(?::(\w+))?(\?)?\}")
 
 
 class Route:
-    def __init__(self, methods, path, handler, name=None, middleware=None):
+    def __init__(self, methods, path, handler, name=None, middleware=None, without=None):
         self.methods = set(methods)
+        self.without = set(without or [])
         if "GET" in self.methods:
             self.methods.add("HEAD")
         self.path = path
@@ -154,7 +155,13 @@ class Router:
             out.extend(g.get("middleware", []))
         return out
 
-    def add(self, methods, path, handler, name=None, middleware=None):
+    def _without(self):
+        out = set()
+        for g in self._groups:
+            out |= set(g.get("without", []))
+        return out
+
+    def add(self, methods, path, handler, name=None, middleware=None, without=None):
         full = (self._prefix().rstrip("/") + "/" + path.lstrip("/")).rstrip("/") or "/"
         if path.endswith("/") and full != "/":
             full += "/"
@@ -164,6 +171,7 @@ class Router:
             handler,
             name=(self._name_prefix() + name) if name else None,
             middleware=self._middleware() + list(middleware or []),
+            without=self._without() | set(without or []),
         )
         self.routes.append(route)
         if route.name:
@@ -224,8 +232,11 @@ class Router:
             self.add(methods, path, (controller, action), name=f"{name}.{action}", middleware=middleware)
 
     @contextmanager
-    def group(self, prefix="", middleware=None, name=""):
-        self._groups.append({"prefix": prefix, "middleware": list(middleware or []), "name": name})
+    def group(self, prefix="", middleware=None, name="", without=None):
+        """`without` drops global middleware by name, e.g. sessions on a stateless api."""
+        self._groups.append({
+            "prefix": prefix, "middleware": list(middleware or []), "name": name, "without": list(without or []),
+        })
         try:
             yield self
         finally:
