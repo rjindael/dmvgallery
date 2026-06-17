@@ -1,12 +1,14 @@
 <script>
+    import { untrack } from "svelte"
     import { page } from "./state.svelte.js"
 
     let { initial, defaultLayout = null, register } = $props()
 
-    let current = $state.raw(initial)
+    // initial/register are only read once on mount, swaps come through register
+    let current = $state.raw(untrack(() => initial))
     let key = $state(0)
 
-    register((mod, next, keep) => {
+    untrack(() => register)((mod, next, keep) => {
         current = mod
         if (!keep) key++
     })
