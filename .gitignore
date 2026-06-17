@@ -196,3 +196,6 @@ node_modules/
 # Circus
 app/static/build/
 app/static/hot
+
+# scraped files
+storage/
