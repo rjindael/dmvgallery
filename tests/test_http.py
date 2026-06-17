@@ -70,6 +70,7 @@ def test_validation_json(client):
 
 def test_json_route(client):
     assert client.get("/api/health").json() == {"ok": True}
+    assert "circus_session" not in client.cookies
 
 
 def test_router_params_and_urls():

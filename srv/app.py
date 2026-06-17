@@ -33,10 +33,8 @@ class Application:
         self._load_app_middleware()
         if routes:
             importlib.import_module(routes)
-        self.global_middleware = [
-            mw.resolve(m, self._middleware_registry)
-            for m in config("app.middleware", DEFAULT_MIDDLEWARE)
-        ]
+        self.global_names = list(config("app.middleware", DEFAULT_MIDDLEWARE))
+        self.global_middleware = [mw.resolve(m, self._middleware_registry) for m in self.global_names]
 
     def _load_app_middleware(self):
         try:
@@ -143,7 +141,10 @@ class Application:
             request.route = route
             request.params = params
             handler = route.call
-            stack = self.global_middleware + [mw.resolve(m, self._middleware_registry) for m in route.middleware]
+            base = self.global_middleware
+            if route.without:
+                base = [m for n, m in zip(self.global_names, base) if n not in route.without]
+            stack = base + [mw.resolve(m, self._middleware_registry) for m in route.middleware]
 
         return mw.pipeline(stack, handler, self.handle_error)(request)
 
