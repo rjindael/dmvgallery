@@ -114,8 +114,10 @@ def _ca_rows(rows, year=None):
         if not plate or plate.upper() == "PLATE":
             continue
         status = CA_STATUS.get(text(row[c_status]).upper()[:1]) if c_status is not None and c_status < len(row) else None
-        code = text(row[c_code]) if c_code is not None and c_code < len(row) else ""
-        code = code.split(".")[0] if code else None
+        raw_code = text(row[c_code]) if c_code is not None and c_code < len(row) else ""
+        # reviewers write things like "1 OR 2", "7D?" or "2,3"; keep the first real code
+        m = re.search(r"[1-7]", raw_code)
+        code = m.group(0) if m else None
         yield {
             "text": plate,
             "status": status or "unknown",
@@ -123,6 +125,7 @@ def _ca_rows(rows, year=None):
             "reviewer_comments": _ca_comment(row[c_comments]) if c_comments is not None and c_comments < len(row) else None,
             "reason_code": code,
             "reason": CA_REASONS.get(code) if code else None,
+            "extra": {"review_code": raw_code} if raw_code and raw_code != code else {},
             "requested_on": ordered,
             "year": year,
         }
@@ -191,7 +194,7 @@ def ca_2013(files):
         except Exception:
             continue
         for plate in _ca_rows(rows, year=2013):
-            plate["extra"] = {"workbook": name.rsplit("/", 1)[-1]}
+            plate["extra"] = {**plate.get("extra", {}), "workbook": name.rsplit("/", 1)[-1]}
             yield plate
 
 
@@ -393,7 +396,7 @@ def ma_2018(files):
                     "text": text(row[2]),
                     "status": "denied",
                     "year": int(year) if year.isdigit() else None,
-                    "reason": text(row[1]) or None,
+                    "extra": {"plate_type": text(row[1])} if text(row[1]) else {},
                 }
 
 
