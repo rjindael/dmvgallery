@@ -72,6 +72,9 @@ def clean(row, src):
         if value is None:
             return None
         value = re.sub(r"\s+", " ", str(value)).strip()
+        # some workbooks wrap whole cells in quotes
+        while len(value) > 1 and value[0] in "\"'" and value[-1] in "\"'" or value.startswith('""'):
+            value = value[1:-1].strip() if value[-1] in "\"'" else value[2:].strip()
         return value or None
 
     requested_on = row.get("requested_on")
