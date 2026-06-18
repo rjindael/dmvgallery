@@ -55,7 +55,8 @@ def by_year(state=None):
         "SELECT year, count(*) AS plates, "
         "count(*) FILTER (WHERE status = 'denied') AS denied, "
         "count(*) FILTER (WHERE status = 'approved') AS approved, "
-        "count(*) FILTER (WHERE status IN ('banned', 'recalled')) AS listed "
+        "count(*) FILTER (WHERE status = 'banned') AS banned, "
+        "count(*) FILTER (WHERE status = 'recalled') AS recalled "
         f"FROM plates {where} GROUP BY year ORDER BY year",
         [state] if state else None,
     ))
@@ -97,8 +98,8 @@ def approval_rate():
     return cache.remember("stats:approval_rate", TTL, lambda: select(
         "SELECT reason_code, max(reason) AS reason, count(*) AS plates, "
         "round(avg((status = 'approved')::int) * 100, 1) AS approved_pct "
-        "FROM plates WHERE reason_code IS NOT NULL AND status IN ('approved', 'denied') "
-        "GROUP BY reason_code ORDER BY reason_code"
+        "FROM plates WHERE state_code = 'CA' AND reason_code IS NOT NULL AND status IN ('approved', 'denied') "
+        "GROUP BY reason_code HAVING count(*) >= 25 ORDER BY reason_code"
     ))
 
 
