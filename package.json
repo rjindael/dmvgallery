@@ -1,5 +1,5 @@
 {
-    "name": "circus",
+    "name": "dmvgallery",
     "version": "1.0.0",
     "private": true,
     "type": "module",
@@ -14,5 +14,10 @@
         "svelte": "^5.46.1",
         "tailwindcss": "^4.1.18",
         "vite": "^7.3.0"
+    },
+    "dependencies": {
+        "@fontsource-variable/inter": "^5.3.0",
+        "@fontsource/oswald": "^5.3.0",
+        "three": "^0.181.2"
     }
 }

@@ -40,6 +40,8 @@ export default defineConfig({
         outDir: "../static/build",
         emptyOutDir: true,
         manifest: true,
+        // three.js is one big chunk, it only loads on the 3d pages
+        chunkSizeWarningLimit: 600,
         rollupOptions: {
             input: "app/ui/app.js",
         },
