@@ -1,6 +1,7 @@
 """
 Define web routes for your Circus application.
 """
+import app.providers  # noqa: F401
 from app.controllers import api
 from app.controllers.auth import AuthController
 from app.controllers.check import CheckController

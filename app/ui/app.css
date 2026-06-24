@@ -1,7 +1,46 @@
 @import "tailwindcss";
+@import "@fontsource/oswald/500.css";
+@import "@fontsource/oswald/600.css";
+@import "@fontsource/oswald/700.css";
+@import "@fontsource-variable/inter";
 
 @source "./";
 
+@theme {
+    --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-plate: "Oswald", "Arial Narrow", sans-serif;
+    --color-asphalt: #111114;
+}
+
 :root {
-    --circus-progress: #e11d48;
+    --circus-progress: #f5c518;
+    color-scheme: dark;
+}
+
+body {
+    background: var(--color-asphalt);
+    color: #e4e4e7;
+}
+
+::selection {
+    background: #f5c518;
+    color: #111;
+}
+
+.ticket {
+    background: repeating-linear-gradient(90deg, transparent 0 6px, rgba(255, 255, 255, .06) 6px 8px) bottom / 100% 1px no-repeat;
+}
+
+@keyframes stamp-in {
+    0% { transform: scale(2.4) rotate(-14deg); opacity: 0; }
+    60% { transform: scale(.94) rotate(-14deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-14deg); opacity: 1; }
+}
+
+.stamp {
+    animation: stamp-in .35s cubic-bezier(.2, .9, .3, 1.3) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stamp { animation: none; transform: rotate(-14deg); }
 }
