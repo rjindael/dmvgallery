@@ -196,3 +196,4 @@ node_modules/
 # Circus
 app/static/build/
 app/static/hot
+!app/ui/lib/
