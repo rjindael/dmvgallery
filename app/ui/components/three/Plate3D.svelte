@@ -26,7 +26,7 @@
         const scene = new THREE.Scene()
         const env = environment(renderer, scene)
         const camera = new THREE.PerspectiveCamera(32, 2, 0.1, 50)
-        camera.position.set(0, 0, 6.2)
+        camera.position.set(0, 0, 5)
 
         const key = new THREE.PointLight(0xffffff, 18, 20)
         key.position.set(1.5, 1.5, 3)
@@ -91,7 +91,7 @@
             renderer.setSize(width, height, false)
             camera.aspect = width / height
             // keep the whole plate in frame on narrow screens
-            camera.position.z = camera.aspect < 1.6 ? 6.2 * (1.6 / camera.aspect) * 0.85 : 6.2
+            camera.position.z = camera.aspect < 1.6 ? 5 * (1.6 / camera.aspect) * 0.9 : 5
             camera.updateProjectionMatrix()
         }
         const ro = new ResizeObserver(resize)
