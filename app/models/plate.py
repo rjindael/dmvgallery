@@ -43,8 +43,11 @@ class Plate(Model):
             return q
         compact = normalize(term)
         # exact-ish plate matches first, then full text over meanings/comments
+        # plate text is indexed 'simple', meanings/comments 'english' (stemmed), so ask both
         return q.where(
-            lambda w: w.where_search("search", term).or_where("normalized", compact)
+            lambda w: w.where_raw(
+                "search @@ (websearch_to_tsquery('simple', %s) || websearch_to_tsquery('english', %s))", term, term
+            ).or_where("normalized", compact)
             .or_where_raw("normalized LIKE %s", f"%{compact}%" if len(compact) >= 3 else compact)
         )
 
