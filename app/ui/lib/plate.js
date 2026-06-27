@@ -30,7 +30,7 @@ export function layout(text, state) {
     const shown = display(text, state.code)
     const len = [...shown].length
     // squeeze long plates instead of letting them run off the edge
-    const size = len <= 5 ? 84 : len <= 7 ? 78 : 66
+    const size = len <= 5 ? 76 : len <= 7 ? 72 : 64
     const maxWidth = 262
     const natural = len * size * 0.52
     return {
