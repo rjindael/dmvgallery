@@ -1,217 +1,108 @@
-# Circus
+# DMV Gallery
 
-Lightweight Python MVC+ORM website template using Svelte & Postgres 🎪
+Every rejected vanity plate in America we could get our hands on 🚗
 
-Circus draws inspiration upon the existing [Laravel web framework](https://github.com/laravel/framework) (including the [Eloquent ORM](https://laravel.com/docs/12.x/eloquent)), but with several key distinctions:
+The big brother of [ca-dmv-bot](https://github.com/rjindael/ca-dmv-bot). Instead of posting California's rejected plate applications one at a time, DMV Gallery scrapes every public records release we know of, from every state that's handed one over, into one searchable site:
 
-- Implemented as a distinct Python web framework
-- Built-in user auth & session handling (with bare minimum extensibility)
-- No separation between the framework and the template; fork Circus to create your own website, as Circus itself is a template.
-  - Create your app in `app/`
-  - Actual WSGI framework is abstracted away in `srv/`
-- **Heavily opinionated!**
-  - Default view system is Svelte with Vite for frontend development
-    - Tailwind included & encouraged
-  - More granular migration system for extra details in tables, as DB engine is not agnostic (currently solely Postgres)
-  - Emphasis on minimizing resource usage, with a relatively more lightweight testing environment than Sail while still utilizing Docker
-  - Postgres does everything: sessions, cache, job queue and scheduler all live in the database. No redis.
+- **Browse & search** 200k+ plates by state, status, year, or what the applicant claimed it meant
+- **Plate pages** with a 3D plate you can spin around, the applicant's explanation and the reviewer's notes (where the state kept them), lookalikes and the same plate in other states
+- **You're the DMV**: read the application, approve or deny it, then find out what California actually did and how everyone else voted
+- **Would my plate get rejected?** Checks your idea against every denied/banned list on file, including 0-for-O style lookalikes and banned words hiding inside it. Renders it in 3D in any state's style, and you can download the picture.
+- **The Wall**: walk down an endless 3D hallway of plates
+- **Stats**: per state, per year, what reviewers flag most, what gets rejected coast to coast
+- **Public JSON API** at `/api`
 
-The ultimate goal of Circus is to enable rapid prototyping of complex websites with the extensibility and ease-of-use provided by Laravel, while being more lightweight & simple on the whole.
+Built on [Circus](https://github.com/rjindael/circus), with Postgres doing all the heavy lifting (search, trigram lookalikes, job queue, cache).
 
-## Usage
+## Data
 
-### Prerequisites
+| State | What | Plates |
+| --- | --- | --- |
+| California | Review committee applications 2013, 2015–2017, with applicant meanings, reviewer comments & verdicts | ~40k |
+| Arizona | Disapproved list (2022), prohibited list (2014) | ~62k |
+| Massachusetts | Denied vanity plates 2013, 2018–2022 | ~36k |
+| Michigan | Banned word file (2022) | ~19k |
+| Wisconsin | Objectionable list, 2013/2021/2022 decisions, recalled plates | ~11k |
+| New York | Rejected 2010–2014, the "Red Guide", special reservations, pulled plates 2017–2021 | ~10k |
+| North Carolina, Texas, Virginia, Maryland, Montana, Louisiana, New Jersey, Florida, Connecticut, Oregon, Washington | denied/banned lists of various vintages | ~38k |
 
-- Python v3.11+
-- Bun v1.3+
-- Docker (or Podman)
+Most of it was pried loose by journalists and [MuckRock](https://www.muckrock.com) users. Every source, with links to the original files, is listed on `/sources` and defined in [`app/scrapers/catalog.py`](app/scrapers/catalog.py).
 
-### Installation
+### Adding a source
+
+Write a parser in `app/scrapers/catalog.py`:
+
+```python
+@source(
+    slug="xx-2024",
+    state="XX",
+    title="Rejected plates, 2024",
+    urls=["https://cdn.muckrock.com/foia_files/....xlsx"],
+    format="xlsx",
+    provenance="MuckRock request #123456",
+    years=(2024, 2024),
+)
+def xx_2024(files):
+    for name, data in files:
+        yield from one_column(read_sheet(data, name), skip=1, status="denied", year=2024)
+```
+
+then `python circus.py plates:scrape xx-2024`. Imports are keyed by a fingerprint, so re-running is safe: unchanged plates keep their ids (and their votes and favorites), and nothing gets re-imported unless the file or the parser changed.
+
+## Running it
+
+### Docker
 
 ```sh
-git clone https://github.com/rjindael/circus mysite && cd mysite
+cp .env.example .env
+python3 -c "import secrets,base64;print('APP_KEY=base64:'+base64.b64encode(secrets.token_bytes(32)).decode())" >> .env
+docker compose up -d --build
+```
+
+That's postgres, the web server (gunicorn) and a worker. On first boot the worker notices it has never scraped and queues every source, so give it a few minutes and the site fills up. Watch it with `docker compose logs -f worker`.
+
+### Locally
+
+```sh
 cp .env.example .env
 pip install -r requirements-dev.txt
 bun install
 python circus.py key:generate
+docker compose up -d db
 
-docker compose up -d db          # or point DB_* at your own postgres
-python circus.py migrate --seed
-
-bun run dev                      # vite, with HMR
-python circus.py serve           # http://localhost:8000
+python circus.py migrate
+python circus.py plates:scrape        # downloads everything, ~1 minute
+bun run dev & python circus.py serve
 ```
 
-Or run everything in containers:
+### Commands
 
-```sh
-docker compose -f compose.yaml -f compose.dev.yaml up    # dev, with code mounted + vite
-docker compose up -d --build                             # production: gunicorn + worker + postgres
-```
-
-### Layout
-
-```
-app/
-  config/        plain python modules, read with config("app.name")
-  controllers/   classes or functions that take a request
-  db/
-    migrations/  up(schema) / down(schema)
-    seeders/
-  jobs/          @job functions for the queue
-  models/
-  ui/
-    pages/       svelte page components, rendered with render("Name")
-    layouts/
-  routes.py
-  schedule.py
-srv/             the framework
-```
-
-### Routes and controllers
-
-```python
-from srv.http.router import router
-
-router.get("/", home, name="home")
-router.get("/plates/{plate:int}", (PlateController, "show"), name="plates.show")
-router.resource("posts", PostController)
-
-with router.group(prefix="/admin", middleware=["auth"], name="admin."):
-    router.get("/", (AdminController, "index"), name="index")
-```
-
-Handler arguments annotated with a model are looked up for you (and 404 when missing):
-
-```python
-class PlateController:
-    def show(self, request, plate: Plate):
-        return render("Plates/Show", {"plate": plate}, title=plate.text)
-```
-
-Handlers can return a `Response`, a string (html), a dict/list/model (json) or `None` (204).
-
-### Views
-
-`render("Plates/Show", props)` renders `app/ui/pages/Plates/Show.svelte`. The first request gets a full HTML page with the props embedded. After that the client navigates over fetch and only swaps the page component, similar to Inertia.
-
-```svelte
-<script>
-    import { Link, useForm, router } from "circus"
-
-    let { plate, comments } = $props()
-    const form = useForm({ body: "" })
-</script>
-
-<Link href="/plates">Back</Link>
-<form onsubmit={e => { e.preventDefault(); form.post(`/plates/${plate.id}/comments`) }}>
-    <textarea bind:value={form.data.body}></textarea>
-    {#if form.errors.body}<p>{form.errors.body}</p>{/if}
-</form>
-```
-
-- Links prefetch on hover
-- Props can be callables (only evaluated when sent) or `lazy(...)` (only sent when asked for with `router.reload({ only: ["stats"] })`)
-- `share(fn)` merges props into every page
-- Pages may `export const layout = ...` (or `false`) to swap out the default layout
-
-### Models
-
-```python
-from srv.db import Model, BelongsTo, HasMany
-
-class Plate(Model):
-    fillable = ["text", "state_code", "status"]
-    casts = {"meta": "json"}
-    soft_deletes = True
-
-    state = BelongsTo("State", foreign_key="state_code", owner_key="code")
-    votes = HasMany("Vote")
-
-    def scope_denied(cls, q):
-        return q.where("status", "denied")
-
-Plate.denied().with_("state").where_search("search", "cat").latest().paginate(page, 24)
-Plate.create(text="L8R G8R", state_code="CA")
-plate.votes                      # lazy loaded
-Plate.with_count("votes").get()  # votes_count
-```
-
-The query builder is usable on its own too: `table("plates").where(...).upsert(...)`. It has keyset `chunk()`, `estimate()` (planner row counts, for huge tables), jsonb containment, full text search and `COPY` bulk loading.
-
-### Migrations
-
-```python
-def up(schema):
-    schema.create_enum("plate_status", ["approved", "denied", "unknown"])
-    with schema.create("plates") as t:
-        t.id()
-        t.citext("text").index()
-        t.enum("status", "plate_status").default("unknown")
-        t.jsonb("meta").default({})
-        t.tsvector("search").generated("to_tsvector('simple', text)").gin()
-        t.timestamps()
-        t.index(["state_code", "status"], where="status = 'denied'")
-
-
-def down(schema):
-    schema.drop("plates")
-```
-
-### Jobs and scheduling
-
-```python
-from srv.queue import job
-
-@job(queue="scrape", retries=3, backoff=60)
-def scrape_state(code): ...
-
-scrape_state.dispatch("CA")
-```
-
-```python
-# app/schedule.py
-scheduler.cron("0 4 * * *").dispatch(scrape_state, "CA")
-```
-
-Workers (`queue:work`) claim jobs with `FOR UPDATE SKIP LOCKED` and wait on `LISTEN/NOTIFY`, so they're idle when there's nothing to do.
-
-### CLI
-
-`python circus.py <command>`, like artisan:
-
-| command | |
+| | |
 | --- | --- |
-| `serve` | dev server, reloads on change |
-| `routes` | list routes |
-| `shell` | repl with models loaded |
-| `migrate`, `migrate:rollback`, `migrate:fresh`, `migrate:status` | migrations (`--pretend` prints SQL) |
-| `db:seed`, `db:psql` | |
-| `make:model -m -c`, `make:migration`, `make:controller -r`, `make:page`, `make:job`, `make:seeder` | generators |
-| `queue:work`, `queue:failed`, `queue:retry` | jobs |
-| `schedule:run`, `schedule:list` | scheduler |
-| `key:generate`, `cache:clear`, `session:gc`, `test` | |
+| `plates:sources` | list known sources |
+| `plates:scrape [slugs…] [--force] [--queue]` | download & import (all by default) |
+| `plates:stats` | quick totals |
+| `queue:work --queue scrape,default --schedule` | run the worker + weekly re-scrape |
 
-Your own commands go in `app/commands.py`:
+Plus everything Circus ships with (`migrate`, `routes`, `shell`, ...).
 
-```python
-from srv.cli import arg, command, out
-
-@command("plates:count", "how many plates we have")
-@arg("--state")
-def plates_count(args):
-    out(Plate.where("state_code", args.state).count())
-```
-
-### Testing
+### Tests
 
 ```sh
-createdb circus_test   # or let docker do it
+createdb dmvgallery_test
 python circus.py test
 ```
 
-`srv.testing.TestClient` drives the app without a server, keeps cookies and CSRF tokens between requests and can read page props straight out of responses.
+## API
+
+All `GET`, all JSON, CORS open. Be nice.
+
+- `/api/plates?q=&state=&status=&year=&story=1&sort=&page=&per_page=`
+- `/api/plates/random?n=24&story=1`
+- `/api/plates/{id}`
+- `/api/check?q=L8RG8R`
+- `/api/states`, `/api/stats`
 
 ## License
 
-Circus is licensed under the GNU Affero General Public License v3. A copy of it has been included with Circus.
+AGPL-3.0, same as Circus. The plate data is public record; credit for obtaining it goes to the requesters listed on the sources page.
