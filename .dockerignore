@@ -7,3 +7,4 @@ app/static/hot
 .pytest_cache
 .venv
 venv
+storage

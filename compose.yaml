@@ -1,4 +1,4 @@
-name: circus
+name: dmvgallery
 
 x-app: &app
   build: .
@@ -30,14 +30,17 @@ services:
     environment:
       <<: *app-env
       MIGRATE_ON_START: "false"
+      QUEUES: scrape,default
+    volumes:
+      - raw:/srv/app/storage
 
   db:
     image: docker.io/library/postgres:17-alpine
     command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
     environment:
-      POSTGRES_DB: ${DB_DATABASE:-circus}
-      POSTGRES_USER: ${DB_USERNAME:-circus}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-circus}
+      POSTGRES_DB: ${DB_DATABASE:-dmvgallery}
+      POSTGRES_USER: ${DB_USERNAME:-dmvgallery}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-dmvgallery}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres.conf:/etc/postgresql/postgresql.conf:ro
@@ -53,3 +56,4 @@ services:
 
 volumes:
   pgdata:
+  raw:

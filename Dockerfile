@@ -22,7 +22,7 @@ RUN pip install -r requirements.txt
 
 COPY --chown=circus:circus . .
 COPY --from=assets --chown=circus:circus /build/app/static/build ./app/static/build
-RUN chmod +x docker/entrypoint.sh
+RUN chmod +x docker/entrypoint.sh && mkdir -p storage && chown circus:circus storage
 
 USER circus
 EXPOSE 8000
