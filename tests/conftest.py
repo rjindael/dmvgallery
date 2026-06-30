@@ -5,7 +5,7 @@ import pytest
 os.environ.setdefault("APP_ENV", "testing")
 os.environ.setdefault("APP_KEY", "base64:dGVzdGluZy1rZXktdGVzdGluZy1rZXktdGVzdGluZzE=")
 os.environ.setdefault("APP_DEBUG", "true")
-os.environ["DB_DATABASE"] = os.environ.get("TEST_DB_DATABASE", "circus_test")
+os.environ["DB_DATABASE"] = os.environ.get("TEST_DB_DATABASE", "dmvgallery_test")
 os.environ.pop("DATABASE_URL", None)
 
 from srv.app import create_app  # noqa: E402

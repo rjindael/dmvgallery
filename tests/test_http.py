@@ -5,7 +5,7 @@ def test_home_renders_shell(client):
     r = client.get("/")
     assert r.status == 200
     assert 'id="app"' in r.text
-    assert r.page["component"] == "Welcome"
+    assert r.page["component"] == "Home"
     assert "csrf_token" in r.page["props"]
     assert "circus_session" in client.cookies
 
@@ -13,7 +13,7 @@ def test_home_renders_shell(client):
 def test_circus_json(client):
     r = client.get("/", circus=True)
     assert r.headers["x-circus"] == "true"
-    assert r.json()["component"] == "Welcome"
+    assert r.json()["component"] == "Home"
 
 
 def test_version_mismatch_forces_reload(client):
