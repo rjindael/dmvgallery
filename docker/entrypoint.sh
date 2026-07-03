@@ -36,6 +36,8 @@ case "$1" in
         ;;
     worker)
         wait_for_db
+        # migrations take an advisory lock, so racing the web container is fine
+        python circus.py migrate
         exec python circus.py queue:work --queue "${QUEUES:-default}" --schedule
         ;;
     *)
