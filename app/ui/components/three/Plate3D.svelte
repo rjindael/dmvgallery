@@ -15,7 +15,7 @@
     let dragging = $state(false)
     let api = null
 
-    let info = $derived({ ...stateInfo(page.props.states, code), code })
+    let info = $derived({ ...stateInfo(page.props.stateMap, code), code })
 
     onMount(() => {
         if (!webglAvailable()) {
