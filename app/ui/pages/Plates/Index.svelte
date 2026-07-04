@@ -7,7 +7,7 @@
     let { plates, filters, statuses, years } = $props()
 
     let f = $state(untrack(() => ({ ...filters })))
-    let states = $derived(Object.values(page.props.states).filter(s => s.count > 0))
+    let states = $derived(Object.values(page.props.stateMap).filter(s => s.count > 0))
 
     function apply(changes = {}) {
         Object.assign(f, changes)
