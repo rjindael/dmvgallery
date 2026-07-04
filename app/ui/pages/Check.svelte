@@ -10,7 +10,7 @@
     let text = $state(untrack(() => q || ""))
     let code = $state(untrack(() => startState))
     let viewer = $state()
-    let states = $derived(Object.values(page.props.states))
+    let states = $derived(Object.values(page.props.stateMap))
 
     let preview = $derived((text || "YOURPL8").toUpperCase().slice(0, 8))
 
@@ -65,10 +65,10 @@
             <div class="font-plate text-2xl font-semibold uppercase">{v.title}</div>
             <p class="mt-1">{v.body}</p>
             {#if result.rejected_in.length}
-                <p class="mt-2 text-sm">Turned down or listed in: <b>{result.rejected_in.map(c => page.props.states[c]?.name ?? c).join(", ")}</b></p>
+                <p class="mt-2 text-sm">Turned down or listed in: <b>{result.rejected_in.map(c => page.props.stateMap[c]?.name ?? c).join(", ")}</b></p>
             {/if}
             {#if result.approved_in.length}
-                <p class="mt-1 text-sm">Approved after review in: <b>{result.approved_in.map(c => page.props.states[c]?.name ?? c).join(", ")}</b></p>
+                <p class="mt-1 text-sm">Approved after review in: <b>{result.approved_in.map(c => page.props.stateMap[c]?.name ?? c).join(", ")}</b></p>
             {/if}
             {#if !result.valid}
                 <p class="mt-2 text-sm opacity-80">Heads up: most states won't let you use some of those characters anyway.</p>
