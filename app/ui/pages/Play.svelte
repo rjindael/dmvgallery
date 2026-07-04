@@ -6,7 +6,7 @@
     let { mode, plate = null, guess = null, crowd = null, score, players = null } = $props()
 
     let busy = $state(false)
-    let info = $derived(plate ? stateInfo(page.props.states, plate.state_code) : null)
+    let info = $derived(plate ? stateInfo(page.props.stateMap, plate.state_code) : null)
     let accuracy = $derived(score.played ? Math.round((score.correct / score.played) * 100) : null)
 
     function vote(denied) {
