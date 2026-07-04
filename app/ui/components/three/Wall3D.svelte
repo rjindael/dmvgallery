@@ -84,7 +84,7 @@
                 scene.remove(slot.mesh)
                 slot.mesh.userData.dispose()
             }
-            const state = { ...stateInfo(page.props.states, p.state_code), code: p.state_code }
+            const state = { ...stateInfo(page.props.stateMap, p.state_code), code: p.state_code }
             const mesh = plateMesh(p.text, state, { scale: 1.5, bump: false, stamp: p.status })
             mesh.userData.plate = p
             mesh.position.set(slot.side * (HALF - 0.05), (slot.row - 1) * (PH + 0.45), z)
@@ -243,7 +243,7 @@
         {#if hovered}
             <div class="pointer-events-none absolute bottom-6 left-1/2 w-max max-w-[90%] -translate-x-1/2 rounded-xl bg-black/75 px-5 py-3 text-center backdrop-blur">
                 <div class="font-plate text-2xl tracking-wider text-white">{hovered.text}</div>
-                <div class="text-sm text-zinc-400">{stateInfo(page.props.states, hovered.state_code).name} · {hovered.status}{hovered.year ? ` · ${hovered.year}` : ""}</div>
+                <div class="text-sm text-zinc-400">{stateInfo(page.props.stateMap, hovered.state_code).name} · {hovered.status}{hovered.year ? ` · ${hovered.year}` : ""}</div>
                 {#if hovered.customer_meaning}<div class="mt-1 text-sm text-zinc-300">“{hovered.customer_meaning}”</div>{/if}
             </div>
         {/if}
