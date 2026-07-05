@@ -5,4 +5,4 @@ from srv.view import share
 
 @share
 def common(request):
-    return {"states": states_map}
+    return {"stateMap": states_map}

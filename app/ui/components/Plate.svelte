@@ -4,7 +4,7 @@
 
     let { text, code, stamp = null, class: klass = "", title = null } = $props()
 
-    let info = $derived({ ...stateInfo(page.props.states, code), code })
+    let info = $derived({ ...stateInfo(page.props.stateMap, code), code })
     let l = $derived(layout(text, info))
     let s = $derived(l.style)
     let mark = $derived(stamp && STATUS[stamp] && stamp !== "unknown" ? STATUS[stamp] : null)
