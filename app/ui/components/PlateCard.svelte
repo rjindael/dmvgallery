@@ -5,7 +5,7 @@
     import { stateInfo } from "../lib/plate.js"
 
     let { plate, story = true } = $props()
-    let state = $derived(stateInfo(page.props.states, plate.state_code))
+    let state = $derived(stateInfo(page.props.stateMap, plate.state_code))
 </script>
 
 <Link href="/plates/{plate.id}"

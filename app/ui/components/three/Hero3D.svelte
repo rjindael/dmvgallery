@@ -33,7 +33,7 @@
         fontsReady().then(() => {
             if (!alive) return
             plates.slice(0, 16).forEach((p, i) => {
-                const state = { ...stateInfo(page.props.states, p.state_code), code: p.state_code }
+                const state = { ...stateInfo(page.props.stateMap, p.state_code), code: p.state_code }
                 const mesh = plateMesh(p.text, state, { scale: 2, bump: false, stamp: p.status })
                 const angle = (i / 16) * Math.PI * 2
                 const radius = 3.5 + (i % 4) * 1.4
