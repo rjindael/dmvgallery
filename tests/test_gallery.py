@@ -98,6 +98,8 @@ def test_pages(client):
     for url in ["/", "/plates", "/plates?q=bat", "/states", "/states/california", "/stats", "/sources", "/about", "/wall"]:
         r = client.get(url, circus=True)
         assert r.status == 200, url
+        # pages must not shadow the shared style map (home/stats/states send their own `states`)
+        assert isinstance(r.json()["props"]["stateMap"], dict), url
     r = client.get(f"/plates/{plate.id}", circus=True)
     assert r.json()["props"]["plate"]["text"] == "BATBOX1"
     assert "fingerprint" not in r.json()["props"]["plate"]
