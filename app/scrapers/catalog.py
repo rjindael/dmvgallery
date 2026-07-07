@@ -710,3 +710,63 @@ def mi(files):
                     "year": 2022,
                     "reason": None if scope == "All" else f"Banned on {scope}",
                 }
+
+
+# 2012 "banned plates" requests collected by governmentattic.org. These were
+# scanned paper, OCR'd by Dan Nguyen; only the states whose scans came out as
+# clean lists are worth importing. Expect the odd misread character.
+
+GA_BASE = f"{GH}/dannguyen/dmv-vanity-plate-rejections/master/data/governmentattic.org"
+OCR_PLATE = re.compile(r"[A-Z0-9][A-Z0-9 &*.\-@!]{1,7}")
+OCR_NOISE = {
+    "STATE", "THE", "AND", "DEPARTMENT", "PLATE", "PLATES", "PAGE", "DATE", "LICENSE", "MOTOR", "VEHICLE",
+    "DIVISION", "REASON", "REJECT", "DENIED", "NUMBER", "TOTAL", "AGENCY", "REQ", "YES", "COPY", "OBSCENE",
+    "INVALID", "RECEIVED", "CONTINUED", "SPECIAL", "REVENUE", "OFFICE",
+}
+
+
+def ocr_rows(rows):
+    """Only rows made up entirely of plate-shaped cells; prose and letterheads fall out."""
+    for row in rows:
+        cells = [text(c) for c in row if text(c)]
+        if not cells or not all(OCR_PLATE.fullmatch(c) for c in cells):
+            continue
+        for c in cells:
+            # two character cells are mostly column codes (state, plate type), not plates
+            if len(c) >= 3 and c not in OCR_NOISE and re.search(r"[A-Z]", c):
+                yield c
+
+
+def _governmentattic(state, name, years=(2012, 2012)):
+    slug = f"{state.lower()}-{years[0]}-ga"
+
+    def parse(files):
+        for fname, data in files:
+            for plate in ocr_rows(read_sheet(data, fname)):
+                yield {"text": plate, "status": "banned", "year": years[1], "extra": {"ocr": True}}
+
+    CATALOG[slug] = Source(
+        slug=slug,
+        state=state,
+        title=f"Banned plate list, {years[0]}" + (f"–{years[1]}" if years[1] != years[0] else ""),
+        urls=[f"{GA_BASE}/ocr-xls/{name}.xlsx"],
+        parse=parse,
+        format="pdf",
+        provenance="FOIA requests collected by Government Attic, OCR'd by Dan Nguyen",
+        page_url="https://www.governmentattic.org/docs/StateDMV-ForbidPlates.html",
+        description="Scanned pages run through OCR, so a few plates may have a misread character.",
+        years=years,
+    )
+
+
+for _state, _name, _years in [
+    ("AR", "AR-BannedPlates_2012", (2012, 2012)),
+    ("DC", "DC-BannedPlates_2012", (2012, 2012)),
+    ("GA", "GA-BannedPlates_2012", (2012, 2012)),
+    ("IA", "IA-BannedPlates_2012", (2012, 2012)),
+    ("KS", "KS-BannedPlates_2012", (2012, 2012)),
+    ("ME", "ME-BannedPlates_2012", (2012, 2012)),
+    ("OK", "OK-BannedPlates_2010-2013", (2010, 2013)),
+    ("VT", "VT-BannedPlates_2012", (2012, 2012)),
+]:
+    _governmentattic(_state, _name, _years)

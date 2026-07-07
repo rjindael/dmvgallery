@@ -4,7 +4,7 @@ Every rejected vanity plate in America we could get our hands on 🚗
 
 The big brother of [ca-dmv-bot](https://github.com/rjindael/ca-dmv-bot). Instead of posting California's rejected plate applications one at a time, DMV Gallery scrapes every public records release we know of, from every state that's handed one over, into one searchable site:
 
-- **Browse & search** 200k+ plates by state, status, year, or what the applicant claimed it meant
+- **Browse & search** ~290k plates from 25 states by state, status, year, or what the applicant claimed it meant
 - **Plate pages** with a 3D plate you can spin around, the applicant's explanation and the reviewer's notes (where the state kept them), lookalikes and the same plate in other states
 - **You're the DMV**: read the application, approve or deny it, then find out what California actually did and how everyone else voted
 - **Would my plate get rejected?** Checks your idea against every denied/banned list on file, including 0-for-O style lookalikes and banned words hiding inside it. Renders it in 3D in any state's style, and you can download the picture.
@@ -25,6 +25,7 @@ Built on [Circus](https://github.com/rjindael/circus), with Postgres doing all t
 | Wisconsin | Objectionable list, 2013/2021/2022 decisions, recalled plates | ~11k |
 | New York | Rejected 2010–2014, the "Red Guide", special reservations, pulled plates 2017–2021 | ~10k |
 | North Carolina, Texas, Virginia, Maryland, Montana, Louisiana, New Jersey, Florida, Connecticut, Oregon, Washington | denied/banned lists of various vintages | ~38k |
+| Arkansas, DC, Georgia, Iowa, Kansas, Maine, Oklahoma, Vermont | 2012 banned lists from [Government Attic](https://www.governmentattic.org/docs/StateDMV-ForbidPlates.html), scanned and OCR'd | ~76k |
 
 Most of it was pried loose by journalists and [MuckRock](https://www.muckrock.com) users. Every source, with links to the original files, is listed on `/sources` and defined in [`app/scrapers/catalog.py`](app/scrapers/catalog.py).
 
