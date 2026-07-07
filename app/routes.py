@@ -8,6 +8,7 @@ from app.controllers.check import CheckController
 from app.controllers.game import GameController
 from app.controllers.home import HomeController
 from app.controllers.plates import PlateController
+from app.controllers.seo import robots, sitemap
 from app.controllers.states import StateController
 from srv.http.router import router
 
@@ -30,6 +31,10 @@ router.get("/play", (GameController, "show"), name="play")
 router.post("/play/{plate:int}", (GameController, "guess"), name="play.guess", middleware=["throttle:120,1"])
 
 router.get("/check", (CheckController, "index"), name="check")
+
+with router.group(without=["session", "user", "csrf"]):
+    router.get("/robots.txt", robots)
+    router.get("/sitemap.xml", sitemap)
 
 with router.group(middleware=["guest"]):
     router.get("/login", (AuthController, "login_form"), name="login")
