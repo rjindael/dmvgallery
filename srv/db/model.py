@@ -13,6 +13,7 @@ Active record models, loosely after Eloquent.
 
     Plate.approved().with_("state").latest().paginate(page)
 """
+import copy
 import inspect
 import json
 import re
@@ -413,7 +414,10 @@ class ModelQuery(Query):
         if self.model.soft_deletes and not self._with_trashed:
             q = Query.clone(self)
             q._with_trashed = True
-            q._wheres.insert(0, ("AND", f'"{self.model.table}"."deleted_at" IS NULL', []))
+            scope = ("AND", f'"{self.model.table}"."deleted_at" IS NULL', [])
+            # group the caller's conditions so an or_where can't escape the scope
+            sql, params = Query._compile_wheres(q)
+            q._wheres = [scope, ("AND", f"({sql})", params)] if sql else [scope]
             return q
         return None
 
@@ -496,6 +500,11 @@ def load(models, relations):
             load(results, node["children"])
 
 
+def _snapshot(row):
+    """Copy of the row where dicts/lists are copied too, so mutating meta["x"] counts as a change."""
+    return {k: copy.deepcopy(v) if isinstance(v, (dict, list)) else v for k, v in row.items()}
+
+
 class ModelMeta(type):
     def __new__(mcs, name, bases, ns):
         cls = super().__new__(mcs, name, bases, ns)
@@ -522,7 +531,8 @@ class Model(metaclass=ModelMeta):
     timestamps = True
     soft_deletes = False
     fillable = None
-    guarded = ("id",)
+    # nothing is mass assignable until you say so with fillable (or loosen guarded)
+    guarded = ("*",)
     hidden = ()
     appends = ()
     casts = {}
@@ -543,7 +553,7 @@ class Model(metaclass=ModelMeta):
     def hydrate(cls, row):
         m = cls.__new__(cls)
         object.__setattr__(m, "_attributes", dict(row))
-        object.__setattr__(m, "_original", dict(row))
+        object.__setattr__(m, "_original", _snapshot(row))
         object.__setattr__(m, "_relations", {})
         object.__setattr__(m, "_exists", True)
         return m
@@ -623,9 +633,11 @@ class Model(metaclass=ModelMeta):
             return default
 
     def _fillable(self, key):
+        if key.startswith("_"):
+            return False
         if self.fillable is not None:
             return key in self.fillable
-        return key not in self.guarded
+        return "*" not in self.guarded and key not in self.guarded
 
     def fill(self, **attrs):
         for k, v in attrs.items():
@@ -635,6 +647,8 @@ class Model(metaclass=ModelMeta):
 
     def force_fill(self, **attrs):
         for k, v in attrs.items():
+            if k.startswith("_"):
+                raise ValueError(f"{k!r} is not a column")
             setattr(self, k, v)
         return self
 
@@ -687,7 +701,7 @@ class Model(metaclass=ModelMeta):
             self._attributes.update(row)
             object.__setattr__(self, "_exists", True)
             self._fire("created")
-        object.__setattr__(self, "_original", dict(self._attributes))
+        object.__setattr__(self, "_original", _snapshot(self._attributes))
         self._fire("saved")
         return True
 
@@ -727,7 +741,7 @@ class Model(metaclass=ModelMeta):
         if row is None:
             raise ModelNotFound(type(self), self.key)
         object.__setattr__(self, "_attributes", dict(row))
-        object.__setattr__(self, "_original", dict(row))
+        object.__setattr__(self, "_original", _snapshot(row))
         self._relations.clear()
         return self
 
