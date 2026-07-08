@@ -166,3 +166,10 @@ def test_favorites(client):
     assert len(client.get("/favorites", circus=True).json()["props"]["plates"]) == 1
     client.post(f"/plates/{pid}/favorite")
     assert Plate.find(pid).favorites_count == 0
+
+
+def test_seo(client):
+    add(rows=[{"text": "ABC", "status": "denied", "customer_meaning": "hi"}])
+    assert "Sitemap:" in client.get("/robots.txt").text
+    xml = client.get("/sitemap.xml").text
+    assert "/plates/" in xml and "/states/california" in xml
