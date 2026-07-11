@@ -80,13 +80,23 @@ class Request:
         return self.path + (f"?{self.query_string}" if self.query_string else "")
 
     @property
+    def from_trusted_proxy(self):
+        """X-Forwarded-* only counts when the connection comes from a proxy we know about."""
+        from srv.config import config
+        trusted = config("app.trusted_proxies", [])
+        return "*" in trusted or self.environ.get("REMOTE_ADDR") in trusted
+
+    def _forwarded(self, name):
+        return self.headers_get(name) if self.from_trusted_proxy else None
+
+    @property
     def scheme(self):
-        forwarded = self.headers_get("x-forwarded-proto")
+        forwarded = self._forwarded("x-forwarded-proto")
         return forwarded.split(",")[0].strip() if forwarded else self.environ.get("wsgi.url_scheme", "http")
 
     @property
     def host(self):
-        return self.headers_get("x-forwarded-host") or self.headers_get("host") or self.environ.get("SERVER_NAME", "")
+        return self._forwarded("x-forwarded-host") or self.headers_get("host") or self.environ.get("SERVER_NAME", "")
 
     @property
     def full_url(self):
@@ -94,9 +104,10 @@ class Request:
 
     @property
     def ip(self):
-        forwarded = self.headers_get("x-forwarded-for")
+        forwarded = self._forwarded("x-forwarded-for")
         if forwarded:
-            return forwarded.split(",")[0].strip()
+            # the closest hop is the one our proxy appended
+            return forwarded.split(",")[-1].strip()
         return self.environ.get("REMOTE_ADDR")
 
     @property
@@ -209,6 +220,20 @@ class Request:
     @property
     def referer(self):
         return self.headers_get("referer")
+
+    def safe_referer(self):
+        """The referer as a local path, or None if it points at another site."""
+        from urllib.parse import urlsplit
+        ref = self.referer
+        if not ref:
+            return None
+        parts = urlsplit(ref)
+        if parts.netloc and parts.netloc != self.host:
+            return None
+        path = parts.path or "/"
+        if not path.startswith("/") or path.startswith("//") or "\\" in path:
+            return None
+        return path + (f"?{parts.query}" if parts.query else "")
 
     def validate(self, rules, messages=None):
         from srv.validation import validate
