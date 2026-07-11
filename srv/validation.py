@@ -45,16 +45,34 @@ def _label(field):
     return field.replace("_", " ")
 
 
+TYPE_RULES = ("int", "integer", "numeric", "bool", "boolean", "string", "array", "date")
+INT = re.compile(r"[+-]?[0-9]+")
+
+
+def _split(rules):
+    # regex: swallows the rest of the string so patterns can contain |
+    head, sep, pattern = rules.partition("regex:")
+    parts = [r for r in head.split("|") if r]
+    if sep:
+        parts.append("regex:" + pattern)
+    return parts
+
+
 def _parse(rules):
     if isinstance(rules, str):
-        rules = rules.split("|")
+        rules = _split(rules)
     out = []
     for r in rules:
         if callable(r):
             out.append((r, []))
             continue
         name, _, args = r.partition(":")
-        out.append((name, args.split(",") if args else []))
+        if name == "regex":
+            out.append((name, [args]))
+        else:
+            out.append((name, args.split(",") if args else []))
+    # cast first, so min/max compare numbers instead of string lengths
+    out.sort(key=lambda r: 0 if r[0] in TYPE_RULES else 1)
     return out
 
 
@@ -77,10 +95,12 @@ def check(name, args, value, field, data):
     if name in ("int", "integer"):
         if isinstance(value, bool):
             return False, value
-        try:
-            return True, int(str(value).strip())
-        except ValueError:
+        if isinstance(value, int):
+            return True, value
+        text = str(value).strip()
+        if not INT.fullmatch(text):
             return False, value
+        return True, int(text)
     if name == "numeric":
         try:
             return True, float(value)
@@ -110,7 +130,7 @@ def check(name, args, value, field, data):
     if name == "in":
         return str(value) in args, value
     if name == "regex":
-        return bool(re.search(",".join(args), str(value))), value
+        return bool(re.search(args[0], str(value))), value
     if name == "confirmed":
         return data.get(f"{field}_confirmation") == value, value
     if name == "same":

@@ -34,3 +34,19 @@ def test_passwords_and_signing():
     assert unsign(t) == {"a": 1}
     assert unsign(t[:-2] + "xx") is None
     assert unsign(sign("x", max_age=-1)) is None
+
+
+def test_int_is_ascii_digits_only():
+    for bad in ("1_000", "\u0661\u0662", "1.5", " "):
+        with pytest.raises(ValidationError):
+            validate({"n": bad}, {"n": "required|int"})
+
+
+def test_size_rules_after_casting():
+    assert validate({"n": "50"}, {"n": "min:10|int"}) == {"n": 50}
+
+
+def test_regex_with_pipe():
+    assert validate({"c": "cat"}, {"c": "required|regex:^(cat|dog)$"}) == {"c": "cat"}
+    with pytest.raises(ValidationError):
+        validate({"c": "cow"}, {"c": "required|regex:^(cat|dog)$"})
