@@ -253,7 +253,8 @@ class Router:
             allowed |= route.methods
         if allowed:
             raise HttpError(405, headers={"Allow": ", ".join(sorted(allowed))})
-        if path != "/" and path.endswith("/"):
+        stripped = path.rstrip("/")
+        if path != "/" and path.endswith("/") and not stripped.startswith(("//", "/\\")) and "\\" not in stripped:
             try:
                 route, _ = self.resolve(method, path.rstrip("/"))
                 raise HttpError(308, headers={"Location": path.rstrip("/")})
