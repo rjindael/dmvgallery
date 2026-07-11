@@ -138,7 +138,7 @@ def redirect(location, status=302):
 
 
 def back(request, fallback="/"):
-    return RedirectResponse(request.referer or fallback, 303)
+    return RedirectResponse(request.safe_referer() or fallback, 303)
 
 
 def json_response(data, status=200):
