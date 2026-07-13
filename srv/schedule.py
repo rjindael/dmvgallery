@@ -26,7 +26,8 @@ def _field(spec, lo, hi):
     out = set()
     for part in spec.split(","):
         step = 1
-        if "/" in part:
+        stepped = "/" in part
+        if stepped:
             part, s = part.split("/")
             step = int(s)
         if part == "*":
@@ -34,7 +35,9 @@ def _field(spec, lo, hi):
         elif "-" in part:
             a, b = map(int, part.split("-"))
         else:
-            a = b = int(part)
+            # "5/10" means 5, 15, 25... not just 5
+            a = int(part)
+            b = hi if stepped else a
         out.update(range(a, b + 1, step))
     return out
 
@@ -81,13 +84,17 @@ class Entry:
         self.name = None
 
     def run(self, fn, name=None):
+        name = name or getattr(fn, "__qualname__", None)
+        if not name or "<lambda>" in name:
+            raise ValueError("give lambdas a name: scheduler.every(...).run(fn, name=\"...\")")
         self.fn = fn
-        self.name = name or getattr(fn, "__qualname__", repr(fn))
+        self.name = name
         return self
 
     def dispatch(self, task, *args, **kwargs):
         self.fn = lambda: task.dispatch(*args, **kwargs)
-        self.name = f"dispatch {task.name}"
+        extra = ", ".join([repr(a) for a in args] + [f"{k}={v!r}" for k, v in kwargs.items()])
+        self.name = f"dispatch {task.name}({extra})"
         return self
 
     def due(self, last, now):
@@ -130,6 +137,10 @@ class Scheduler:
         self._last_tick = time.time()
         now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
         ran = []
+        names = [e.name for e in self.entries if e.fn]
+        if len(names) != len(set(names)):
+            dupes = sorted({n for n in names if names.count(n) > 1})
+            raise ValueError(f"scheduled tasks need unique names: {', '.join(dupes)}")
         for e in self.entries:
             if e.fn is None:
                 continue
