@@ -64,3 +64,36 @@ def test_cache():
     assert cache.get("k") == {"a": 1}
     cache.forget("k")
     assert cache.get("k") is None
+
+
+def test_stale_finish_does_not_clobber_a_reclaim():
+    from srv.queue import claim, run_one
+    record.dispatch(1)
+    row = claim(["default"])
+    # another worker reclaims it after a timeout
+    from srv.db import execute
+    execute("UPDATE jobs SET reserved_at = now() + interval '1 second' WHERE id = %s", [row["id"]])
+    run_one(row)
+    assert scalar("SELECT count(*) FROM jobs") == 1
+
+
+def test_dead_jobs_are_reaped():
+    from srv.db import execute
+    from srv.queue import claim, reap
+    record.dispatch(1)
+    execute("UPDATE jobs SET attempts = max_attempts, reserved_at = now() - interval '2 hours'")
+    assert claim(["default"]) is None
+    assert reap() == 1
+    assert scalar("SELECT count(*) FROM failed_jobs") == 1
+
+
+def test_cron_step_from_offset():
+    c = Cron("5/20 * * * *")
+    assert c.minutes == {5, 25, 45}
+
+
+def test_lambda_needs_a_name():
+    import pytest
+    s = Scheduler()
+    with pytest.raises(ValueError):
+        s.every(hours=1).run(lambda: None)
