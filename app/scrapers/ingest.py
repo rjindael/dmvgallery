@@ -82,7 +82,11 @@ def clean(row, src):
         src.years[0] if src.years[0] == src.years[1] else None
     )
     meaning, comments = opt("customer_meaning"), opt("reviewer_comments")
-    key = "|".join(str(x) for x in (src.slug, text, meaning, comments, requested_on, status, opt("reason")))
+    # identity is what the applicant asked for and when, not the dmv's verdict or notes,
+    # so a corrected status/comment updates the plate in place (keeping its id, votes
+    # and favorites) instead of replacing it
+    extra = row.get("extra") or {}
+    key = "|".join(str(x) for x in (src.slug, text, meaning, requested_on, year, extra.get("workbook")))
     return {
         "state_code": src.state,
         "text": text,
@@ -94,7 +98,7 @@ def clean(row, src):
         "reason": opt("reason"),
         "year": year,
         "requested_on": requested_on,
-        "extra": json.dumps(row.get("extra") or {}),
+        "extra": json.dumps(extra),
         "fingerprint": hashlib.sha1(key.encode()).hexdigest(),
     }
 
@@ -128,9 +132,13 @@ def sync(src, source_id, rows):
         updates = ", ".join(f'"{c}" = EXCLUDED."{c}"' for c in COLUMNS if c not in ("fingerprint",))
         inserted = execute(
             f"INSERT INTO plates ({cols}) "
-            f"SELECT DISTINCT ON (fingerprint) {cols} FROM incoming ORDER BY fingerprint "
+            f"SELECT DISTINCT ON (fingerprint) {cols} FROM incoming "
+            # deterministic pick when a release lists the same application twice
+            "ORDER BY fingerprint, status, reviewer_comments NULLS LAST, reason NULLS LAST, extra::text "
             f"ON CONFLICT (fingerprint) DO UPDATE SET {updates}, updated_at = now() "
-            "WHERE (plates.status, plates.year, plates.extra) IS DISTINCT FROM (EXCLUDED.status, EXCLUDED.year, EXCLUDED.extra)"
+            "WHERE (plates.status, plates.reviewer_comments, plates.reason, plates.reason_code, plates.extra) "
+            "IS DISTINCT FROM (EXCLUDED.status, EXCLUDED.reviewer_comments, EXCLUDED.reason, "
+            "EXCLUDED.reason_code, EXCLUDED.extra)"
         )
         removed = execute(
             "DELETE FROM plates p WHERE p.source_id = %s AND NOT EXISTS "
@@ -158,7 +166,9 @@ def run(slug, force=False, workers=8):
         urls = src.resolve_urls()
         with ThreadPoolExecutor(max_workers=workers) as pool:
             files = list(pool.map(lambda u: fetch(u, force=force), urls))
+        # parser or cleanup changes should re-import even when the files didn't change
         digest = hashlib.sha256(inspect.getsource(sys.modules[src.parse.__module__]).encode())
+        digest.update(inspect.getsource(sys.modules[__name__]).encode())
         for url, data in files:
             digest.update(url.encode())
             digest.update(data)
