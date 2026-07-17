@@ -173,3 +173,73 @@ def test_seo(client):
     assert "Sitemap:" in client.get("/robots.txt").text
     xml = client.get("/sitemap.xml").text
     assert "/plates/" in xml and "/states/california" in xml
+
+
+def test_ca_order_sheet_without_plate_header():
+    rows = [
+        ["", "", "", "ORDER #:", "031"],
+        ["", "", "", "INTERNET ORDER DATE:", "2/5/2013"],
+        ["RAMONA"],
+        ["", "", "STATUS", "", ""],
+        ["BLK GSUS", "UNSURE OF BLACK JESUS", "y", "NAME OF THE TRUCK", ""],
+        ["CDC INM8", "CALIFORNIA DEPT OF CORRECTIONS INMATE", "n", "COMPACT DISC CREATOR", "QUICK WEB"],
+    ]
+    out = list(_ca_rows(rows, year=2013))
+    assert [p["text"] for p in out] == ["BLK GSUS", "CDC INM8"]
+    assert out[0]["status"] == "approved" and out[1]["status"] == "denied"
+    assert out[0]["customer_meaning"] == "NAME OF THE TRUCK"
+    assert out[0]["requested_on"] == date(2013, 2, 5)
+
+
+def test_comment_header_in_data_is_not_a_header():
+    rows = [
+        ["PLATE", "REVIEW REASON CODE", "COMMENTS", "STATUS", "CUSTOMER'S MEANING"],
+        ["VETPL8", "2", "VET PLATE", "Y", "VETERAN"],
+        ["NOPE1", "1", "ODD", "N", "NO"],
+    ]
+    assert [p["text"] for p in _ca_rows(rows)] == ["VETPL8", "NOPE1"]
+
+
+def test_not_on_record_only_when_alone():
+    from app.scrapers.catalog import _ca_comment
+    assert _ca_comment("NO MICRO") is None
+    assert _ca_comment("WOODY IS SLANG FOR AN ERECTION. NO MICRO ON MEANING BUT STILL").startswith("WOODY")
+
+
+def test_ny_pulled_suffix():
+    from app.scrapers import catalog
+    pages = ["Pulled Plate (Jan 2018-Dec 2018)\nVAGMAG~ORG\nFRIG-mot\nPLAIN\n"]
+    orig_zip, orig_pdf = catalog.zip_member, catalog.read_pdf_text
+    catalog.zip_member = lambda data, pattern: [("Binder1.pdf", b"")]
+    catalog.read_pdf_text = lambda data: pages
+    try:
+        out = list(catalog.ny_pulled([("x.zip", b"")]))
+    finally:
+        catalog.zip_member, catalog.read_pdf_text = orig_zip, orig_pdf
+    assert [(p["text"], p["year"]) for p in out] == [("VAGMAG", 2018), ("FRIG", 2018), ("PLAIN", 2018)]
+    assert out[0]["extra"] == {"plate_type": "ORG"}
+
+
+def test_status_change_updates_in_place():
+    sid = add(rows=[{"text": "ABC", "status": "unknown", "customer_meaning": "hi"}])
+    pid = Plate.where("source_id", sid).first().id
+    add(rows=[{"text": "ABC", "status": "denied", "customer_meaning": "hi", "reviewer_comments": "no"}])
+    p = Plate.find(pid)
+    assert p.status == "denied" and p.reviewer_comments == "no"
+
+
+def test_checker_ignores_unknown_status(client):
+    add(rows=[{"text": "SEEABOVE", "status": "unknown"}])
+    assert client.get("/api/check?q=SEEABOVE").json()["rejected_in"] == []
+
+
+def test_game_hides_crowd_before_guessing(client):
+    add(rows=[{"text": "GOTMUUD", "status": "approved", "customer_meaning": "MASON"}])
+    shown = client.get("/play", circus=True).json()["props"]["plate"]
+    assert "guesses_count" not in shown and "guesses_denied" not in shown
+
+
+def test_state_page_fills_up_for_small_states(client):
+    add(rows=[{"text": f"P{i}", "status": "denied"} for i in range(30)])
+    props = client.get("/states/california", circus=True).json()["props"]
+    assert len(props["plates"]) == 24
