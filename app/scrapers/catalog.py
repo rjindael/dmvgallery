@@ -17,7 +17,7 @@ import urllib.request
 from dataclasses import dataclass, field
 
 from app.scrapers.readers import (
-    as_date, column, find_header, read_csv, read_lines, read_pdf_text, read_sheet, text, zip_member,
+    as_date, column, read_csv, read_lines, read_pdf_text, read_sheet, text, zip_member,
 )
 
 MUCKROCK = "https://cdn.muckrock.com/foia_files"
@@ -83,9 +83,22 @@ NOT_ON_RECORD = re.compile(r"no micro|reg 17|quickweb", re.I)
 
 def _ca_comment(value):
     value = text(value)
-    if not value or NOT_ON_RECORD.search(value):
+    if not value:
+        return None
+    # "no micro", "reg 17" etc. mean the original wasn't kept; only drop the cell when
+    # that's all it says, not when it's tacked onto a real note
+    rest = NOT_ON_RECORD.sub("", value)
+    if NOT_ON_RECORD.search(value) and len(re.sub(r"[^A-Za-z]", "", rest)) < 12:
         return None
     return value
+
+
+def _exact_row(rows, label, limit=30):
+    for i, row in enumerate(rows[:limit]):
+        for j, cell in enumerate(row):
+            if text(cell).strip(" *").upper() == label:
+                return i, j
+    return None, None
 
 
 def _order_date(rows):
@@ -97,16 +110,23 @@ def _order_date(rows):
 
 
 def _ca_rows(rows, year=None):
-    h = find_header(rows, "PLATE", limit=30)
-    if h is None:
-        return
     ordered = _order_date(rows)
-    header = rows[h]
-    c_plate = column(header, "PLATE")
-    c_code = column(header, "REASON")
-    c_meaning = column(header, "MEANING")
-    c_comments = column(header, "COMMENT")
-    c_status = column(header, "STATUS")
+    # match the header cell exactly; "VET PLATE" in a comment is not a header
+    h, _ = _exact_row(rows, "PLATE")
+    if h is not None:
+        header = rows[h]
+        c_plate = column(header, "PLATE")
+        c_code = column(header, "REASON")
+        c_meaning = column(header, "MEANING")
+        c_comments = column(header, "COMMENT")
+        c_status = column(header, "STATUS")
+    else:
+        # older order sheets only label the status column:
+        # plate | reviewer comment | STATUS | applicant meaning
+        h, c_status = _exact_row(rows, "STATUS")
+        if h is None or c_status < 2:
+            return
+        c_plate, c_comments, c_meaning, c_code = c_status - 2, c_status - 1, c_status + 1, None
     for row in rows[h + 1:]:
         if c_plate is None or len(row) <= c_plate:
             continue
@@ -273,8 +293,13 @@ def ny_pulled(files):
                     if m:
                         year = int(m.group(1))
                         continue
-                    if line and len(line) <= 9:
-                        yield {"text": line, "status": "recalled", "year": year}
+                    # some lines carry the plate type, "VAGMAG~ORG" or "FRIG-mot"
+                    kind = None
+                    m = re.match(r"^(.*?)\s*[~-]\s*([A-Za-z]{3})$", line)
+                    if m and len(m.group(1)) >= 2:
+                        line, kind = m.group(1), m.group(2).upper()
+                    if line and len(line) <= 8:
+                        yield {"text": line, "status": "recalled", "year": year, "extra": {"plate_type": kind} if kind else {}}
 
 
 # texas: denied lists as pdfs, one line per request
