@@ -32,6 +32,7 @@ def schema(app):
 
 
 class Maker(Model):
+    guarded = ("id",)
     widgets = HasMany("Widget")
 
     def scope_named(cls, q, name):
@@ -39,6 +40,7 @@ class Maker(Model):
 
 
 class Widget(Model):
+    guarded = ("id",)
     soft_deletes = True
     casts = {"meta": "json", "stock": "int"}
     hidden = ["search"]
@@ -47,6 +49,7 @@ class Widget(Model):
 
 
 class Tag(Model):
+    guarded = ("id",)
     widgets = BelongsToMany("Widget")
 
 
@@ -152,3 +155,35 @@ def test_mass_assignment():
         fillable = ["name"]
     m = Locked(name="ok", id=999)
     assert m.get("id") is None
+
+    class Default(Model):
+        table = "makers"
+    assert Default(name="x").get("name") is None
+    assert Maker(_attributes={"x": 1}).get("x") is None
+
+
+def test_where_value_is_never_an_operator():
+    make()
+    assert Maker.where("name", "!=").count() == 0
+    assert Widget.where("name", "<>").first() is None
+
+
+def test_soft_delete_scope_survives_or_where():
+    _, ws = make()
+    ws[0].delete()
+    assert Widget.where("stock", 999).or_where("id", ws[0].id).count() == 0
+
+
+def test_json_mutation_is_dirty():
+    _, ws = make()
+    w = Widget.find(ws[0].id)
+    w.meta["added"] = True
+    assert w.is_dirty("meta")
+    w.save()
+    assert Widget.find(w.id).meta == {"n": 0, "added": True}
+
+
+def test_order_by_rejects_junk():
+    from srv.db.query import Query
+    with pytest.raises(ValueError):
+        Query("t").order_by("name", "asc nulls first; drop table users --")

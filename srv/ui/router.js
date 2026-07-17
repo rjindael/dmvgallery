@@ -90,14 +90,16 @@ function showHtml(html) {
     frame.contentDocument.close()
 }
 
-export async function swap(next, { replace = false, preserveScroll = false, preserveState = false, push = true } = {}) {
+export async function swap(next, options = {}) {
+    const { replace = false, preserveScroll = false, preserveState = false, push = true } = options
     const component = await resolveComponent(next.component)
     if (!preserveState || next.component !== page.component) {
         swapHook?.(component, next)
     } else {
         swapHook?.(component, next, true)
     }
-    if (next.props && page.component === next.component && preserveState) {
+    if (next.props && page.component === next.component && (preserveState || options.only?.length)) {
+        // partial reloads only carry the keys asked for, keep everything else
         Object.assign(page.props, next.props)
     } else {
         page.props = next.props
@@ -143,9 +145,21 @@ export async function visit(url, options = {}) {
         let res
         const key = buildUrl(url, options.data).href
         const cached = method === "get" && !options.only?.length ? prefetched.get(key) : null
+        if (method !== "get") {
+            // anything we prefetched may be stale after a write
+            prefetched.clear()
+        }
+        prefetched.delete(key)
+        let usable = null
         if (cached && Date.now() - cached.at < PREFETCH_TTL) {
-            res = (await cached.promise).clone()
-            prefetched.delete(key)
+            try {
+                usable = (await cached.promise).clone()
+            } catch {
+                usable = null
+            }
+        }
+        if (usable) {
+            res = usable
         } else {
             res = await request(url, { ...options, signal: controller.signal })
         }
@@ -188,7 +202,9 @@ export function prefetch(url) {
     const key = new URL(url, window.location.href).href
     const hit = prefetched.get(key)
     if (hit && Date.now() - hit.at < PREFETCH_TTL) return
-    prefetched.set(key, { at: Date.now(), promise: request(url, {}) })
+    const promise = request(url, {})
+    promise.catch(() => prefetched.delete(key))
+    prefetched.set(key, { at: Date.now(), promise })
 }
 
 export const router = {

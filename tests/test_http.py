@@ -96,3 +96,33 @@ def test_static_files(client, tmp_path):
         assert client.get("/static/../routes.py").status == 404
     finally:
         f.unlink()
+
+
+def test_no_open_redirect_on_trailing_slash():
+    r = Router()
+    r.get("/{x}", lambda req, x: x)
+    import pytest
+    from srv.http.errors import HttpError
+    with pytest.raises(HttpError) as e:
+        r.resolve("GET", "/\\evil.com/")
+    assert e.value.status == 404
+    with pytest.raises(HttpError) as e:
+        r.resolve("GET", "/ok/")
+    assert e.value.status == 404 or e.value.headers.get("Location") == "/ok"
+
+
+def test_forwarded_headers_need_a_trusted_proxy():
+    from srv.config import set_config
+    from srv.http.request import Request
+    env = {"REMOTE_ADDR": "10.0.0.5", "HTTP_X_FORWARDED_FOR": "6.6.6.6", "HTTP_HOST": "site", "wsgi.url_scheme": "http"}
+    set_config("app.trusted_proxies", [])
+    assert Request(dict(env)).ip == "10.0.0.5"
+    set_config("app.trusted_proxies", ["10.0.0.5"])
+    assert Request(dict(env)).ip == "6.6.6.6"
+    set_config("app.trusted_proxies", [])
+
+
+def test_back_ignores_foreign_referer(client):
+    client.get("/")
+    r = client.post("/register", {"email": "x"}, headers={"Referer": "https://evil.example/phish"})
+    assert r.status == 303 and r.location == "/"

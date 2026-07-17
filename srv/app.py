@@ -65,7 +65,7 @@ class Application:
         if isinstance(exc, ValidationError):
             if request.wants_json or request.method == "GET":
                 return JsonResponse({"message": "The given data was invalid.", "errors": exc.errors}, 422)
-            response = RedirectResponse(request.referer or "/", 303)
+            response = RedirectResponse(request.safe_referer() or "/", 303)
             response.with_errors({k: v[0] for k, v in exc.errors.items()})
             old = {k: v for k, v in request.input().items() if "password" not in k and k != "_token"}
             response.with_("old", old)
@@ -146,7 +146,11 @@ class Application:
                 base = [m for n, m in zip(self.global_names, base) if n not in route.without]
             stack = base + [mw.resolve(m, self._middleware_registry) for m in route.middleware]
 
-        return mw.pipeline(stack, handler, self.handle_error)(request)
+        response = mw.pipeline(stack, handler, self.handle_error)(request)
+        # fetch replays PUT/PATCH/DELETE on a 302, which is never what a redirect after a form means
+        if response.status == 302 and request.is_circus and request.method in ("PUT", "PATCH", "DELETE"):
+            response.status = 303
+        return response
 
     def __call__(self, environ, start_response):
         start = time.perf_counter()

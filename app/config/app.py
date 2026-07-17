@@ -12,3 +12,6 @@ middleware = ["security_headers", "session", "user", "csrf"]
 
 # the json api is public
 cors_origins = ["*"]
+
+# addresses allowed to set X-Forwarded-For/Proto/Host (your reverse proxy), "*" for any
+trusted_proxies = [p.strip() for p in (_env("TRUSTED_PROXIES") or "").split(",") if p.strip()]

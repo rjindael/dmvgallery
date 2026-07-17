@@ -81,7 +81,8 @@ def get(key, default=None):
     )
     if row is None:
         return default
-    _local.put(key, row["value"], _local_ttl(row["ttl"]))
+    if row["ttl"] is None or row["ttl"] > 0:
+        _local.put(key, row["value"], _local_ttl(row["ttl"]))
     return row["value"]
 
 
@@ -128,7 +129,8 @@ def forget(key):
 def forget_prefix(prefix):
     _local.clear()
     if _driver() != "memory":
-        db.execute("DELETE FROM cache WHERE key LIKE %s", [prefix.replace("%", "\\%") + "%"])
+        escaped = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        db.execute("DELETE FROM cache WHERE key LIKE %s", [escaped + "%"])
 
 
 def flush():

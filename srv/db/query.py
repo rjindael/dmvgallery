@@ -15,6 +15,9 @@ OPERATORS = {
 }
 
 
+_UNSET = object()
+
+
 class Raw:
     """Literal SQL fragment, optionally with bound params."""
 
@@ -139,7 +142,7 @@ class Query:
         self._wheres.append((boolean, sql, list(params)))
         return self
 
-    def where(self, column, op=None, value=None, boolean="AND"):
+    def where(self, column, op=_UNSET, value=_UNSET, boolean="AND"):
         if callable(column) and not isinstance(column, (str, Raw)):
             nested = Query(self._table)
             column(nested)
@@ -154,11 +157,14 @@ class Query:
         if isinstance(column, Raw):
             return self._add_where(boolean, column.sql, column.params)
 
-        if value is None and op is not None and (not isinstance(op, str) or op.lower() not in OPERATORS):
+        # two arguments always means equality, so a user-supplied value can never
+        # be mistaken for an operator (where("token", "!=") must not match everything)
+        if value is _UNSET:
+            if op is _UNSET or op is None:
+                return self.where_null(column, boolean=boolean)
             op, value = "=", op
-        elif op is None:
-            return self.where_null(column, boolean=boolean)
-
+        if not isinstance(op, str):
+            raise ValueError(f"unsupported operator {op!r}")
         op = op.lower()
         if op not in OPERATORS:
             raise ValueError(f"unsupported operator {op!r}")
@@ -171,7 +177,7 @@ class Query:
             return self._add_where(boolean, f"{_col(column)} {op.upper()} {value.sql}", value.params)
         return self._add_where(boolean, f"{_col(column)} {op.upper()} %s", [value])
 
-    def or_where(self, column, op=None, value=None):
+    def or_where(self, column, op=_UNSET, value=_UNSET):
         return self.where(column, op, value, boolean="OR")
 
     def where_not(self, fn):
@@ -189,6 +195,8 @@ class Query:
     def where_column(self, first, op, second=None):
         if second is None:
             op, second = "=", op
+        if op.lower() not in OPERATORS:
+            raise ValueError(f"unsupported operator {op!r}")
         return self._add_where("AND", f"{_col(first)} {op} {_col(second)}")
 
     def where_in(self, column, values, boolean="AND", negate=False):
@@ -267,7 +275,9 @@ class Query:
         nulls = ""
         if " NULLS " in direction:
             direction, _, n = direction.partition(" NULLS ")
-            nulls = f" NULLS {n}"
+            if n.strip() not in ("FIRST", "LAST"):
+                raise ValueError(f"bad nulls ordering {n!r}")
+            nulls = f" NULLS {n.strip()}"
         if direction not in ("ASC", "DESC"):
             raise ValueError(f"bad order direction {direction!r}")
         self._orders.append(f"{_col(column)} {direction}{nulls}")
