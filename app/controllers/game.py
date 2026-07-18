@@ -6,7 +6,10 @@ from srv.http.errors import abort
 from srv.http.response import redirect
 from srv.view import render
 
-HIDDEN_UNTIL_GUESSED = ("status", "reviewer_comments", "reason", "reason_code")
+# anything that hints at the answer stays out of the guessing screen
+HIDDEN_UNTIL_GUESSED = (
+    "status", "reviewer_comments", "reason", "reason_code", "guesses_count", "guesses_denied", "extra",
+)
 
 
 def score(session):
@@ -38,12 +41,14 @@ class GameController:
                     "score": score(request.session),
                 }, title="You're the DMV")
 
-        plate = (
-            playable()
-            .where_raw("NOT EXISTS (SELECT 1 FROM guesses g WHERE g.plate_id = plates.id AND g.session_id = %s)", sid)
-            .in_random_order()
-            .first()
+        q = playable().where_raw(
+            "NOT EXISTS (SELECT 1 FROM guesses g WHERE g.plate_id = plates.id AND g.session_id = %s)", sid
         )
+        if request.user:
+            q.where_raw(
+                "NOT EXISTS (SELECT 1 FROM guesses g WHERE g.plate_id = plates.id AND g.user_id = %s)", request.user.id
+            )
+        plate = q.in_random_order().first()
         if plate is None:
             return render("Play", {"mode": "done", "score": score(request.session)}, title="You're the DMV")
         shown = {k: v for k, v in plate.to_dict().items() if k not in HIDDEN_UNTIL_GUESSED}
@@ -60,6 +65,11 @@ class GameController:
         data = request.validate({"denied": "required|bool"})
         correct = data["denied"] == (plate.status == "denied")
         with transaction():
+            if request.user and select_one(
+                "SELECT 1 AS x FROM guesses WHERE plate_id = %s AND user_id = %s", [plate.id, request.user.id]
+            ):
+                # already voted on this one from another session
+                return redirect(f"/play?reveal={plate.id}", 303)
             row = select_one(
                 "INSERT INTO guesses (plate_id, user_id, session_id, denied, correct) VALUES (%s, %s, %s, %s, %s) "
                 "ON CONFLICT (plate_id, session_id) DO NOTHING RETURNING id",
