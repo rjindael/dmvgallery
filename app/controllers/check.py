@@ -9,7 +9,7 @@ VALID = re.compile(r"^[A-Za-z0-9 .\-*&@#$+]{1,8}$")
 
 
 def check_text(text):
-    text = (text or "").strip().upper()
+    text = (text or "").strip().upper()[:10]
     norm = normalize(text)
     if not norm:
         return None
@@ -33,7 +33,7 @@ def check_text(text):
             .limit(24)
             .get()
         )
-    states = sorted({p.state_code for p in exact if p.status != "approved"})
+    states = sorted({p.state_code for p in exact if p.status not in ("approved", "unknown")})
     approved = sorted({p.state_code for p in exact if p.status == "approved"})
     contains = select(
         "SELECT DISTINCT ON (normalized) id, text, state_code, status FROM plates "
