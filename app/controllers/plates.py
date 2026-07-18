@@ -1,6 +1,6 @@
 from app.controllers.shared import cards, random_plates
 from app.models.plate import STATUSES, Plate, normalize
-from srv.db import Query, raw
+from srv.db import Query, execute, raw, transaction
 from srv.http.response import back, redirect
 from srv.view import render
 
@@ -77,14 +77,18 @@ class PlateController:
         }, title=title, head={"description": description[:200], "url": request.full_url})
 
     def favorite(self, request, plate: Plate):
-        user = request.user
-        exists = Query("favorites").where({"user_id": user.id, "plate_id": plate.id}).exists()
-        if exists:
-            type(user).favorites.detach(user, plate.id)
-            Plate.query().where("id", plate.id).decrement("favorites_count")
-        else:
-            type(user).favorites.attach(user, plate.id)
-            Plate.query().where("id", plate.id).increment("favorites_count")
+        # count off the rows actually inserted/deleted so double clicks can't skew it
+        key = [request.user.id, plate.id]
+        with transaction():
+            removed = execute("DELETE FROM favorites WHERE user_id = %s AND plate_id = %s", key)
+            if removed:
+                execute("UPDATE plates SET favorites_count = greatest(favorites_count - 1, 0) WHERE id = %s", [plate.id])
+            else:
+                added = execute(
+                    "INSERT INTO favorites (user_id, plate_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", key
+                )
+                if added:
+                    execute("UPDATE plates SET favorites_count = favorites_count + 1 WHERE id = %s", [plate.id])
         return back(request, f"/plates/{plate.id}")
 
     def favorites(self, request):
