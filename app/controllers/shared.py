@@ -32,11 +32,11 @@ def states_map():
 
 def random_plates(n, stories=False, statuses=None):
     q = Plate.query()
-    if stories:
-        # the story subset is small enough that a real shuffle is cheap
-        q = q.with_story().in_random_order().limit(n)
-    else:
-        q = q.random(n)
     if statuses:
         q = q.where_in("status", statuses)
-    return q.get()
+    if stories or statuses:
+        # filtered sets would starve the id sampler, and they're small enough to shuffle
+        if stories:
+            q = q.with_story()
+        return q.in_random_order().limit(n).get()
+    return q.random(n).get()
