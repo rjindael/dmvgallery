@@ -23,9 +23,9 @@ class StateController:
             "years": lambda: stats.by_year(state.code),
             "reasons": lambda: stats.reasons(state.code, 8),
             "stories": lambda: cards(Plate.in_state(state.code).with_story().in_random_order().limit(6).get()),
-            "plates": lambda: cards(Plate.in_state(state.code).random(24).get()) or cards(
-                Plate.in_state(state.code).limit(24).get()
-            ),
+            # random() samples ids across the whole table, which starves small states;
+            # a shuffle over one state's rows is cheap enough
+            "plates": lambda: cards(Plate.in_state(state.code).in_random_order().limit(24).get()),
         }, title=state.name, head={
             "description": f"{state.plates_count:,} personalized plates from {state.name} public records.",
         })
