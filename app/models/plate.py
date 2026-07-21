@@ -57,7 +57,8 @@ class Plate(Model):
         return q.where_raw(
             "plates.id IN (SELECT floor(random() * (b.hi - b.lo + 1) + b.lo)::bigint "
             "FROM (SELECT min(id) AS lo, max(id) AS hi FROM plates) b, generate_series(1, %s))",
-            max(int(n) * 4, 8),
+            # ids have gaps from re-imports, so ask for plenty
+            max(int(n) * 8, 16),
         ).limit(n)
 
     @property
