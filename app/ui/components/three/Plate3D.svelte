@@ -33,11 +33,13 @@
         scene.add(key, new THREE.AmbientLight(0xffffff, 0.35))
 
         let plate = null
+        let alive = true
         const pivot = new THREE.Group()
         scene.add(pivot)
 
         async function build() {
             await fontsReady()
+            if (!alive) return
             if (plate) {
                 pivot.remove(plate)
                 plate.userData.dispose()
@@ -47,6 +49,8 @@
         }
 
         let rx = 0, ry = -0.35, vx = 0, vy = 0
+        // phone tilt is layered on top of the drag rotation instead of replacing it
+        let tx = 0, ty = 0
         let lastX = 0, lastY = 0, idle = 0
         const still = reducedMotion()
 
@@ -76,9 +80,8 @@
         }
         function tilt(e) {
             if (e.beta == null) return
-            rx = THREE.MathUtils.degToRad(Math.max(-30, Math.min(30, e.beta - 45))) * 0.6
-            ry = THREE.MathUtils.degToRad(Math.max(-30, Math.min(30, e.gamma))) * 0.8
-            idle = 0
+            tx = THREE.MathUtils.degToRad(Math.max(-30, Math.min(30, e.beta - 45))) * 0.6
+            ty = THREE.MathUtils.degToRad(Math.max(-30, Math.min(30, e.gamma))) * 0.8
         }
         canvas.addEventListener("pointerdown", down)
         canvas.addEventListener("pointermove", move)
@@ -117,21 +120,23 @@
                 }
             }
             rx = Math.max(-1.2, Math.min(1.2, rx))
-            pivot.rotation.set(rx, ry, 0)
+            pivot.rotation.set(rx + tx, ry + ty, 0)
             renderer.render(scene, camera)
         }
 
-        build().then(loop)
+        build().then(() => alive && loop())
 
         api = { rebuild: build }
 
         return () => {
+            alive = false
             cancelAnimationFrame(frame)
             ro.disconnect()
             window.removeEventListener("deviceorientation", tilt)
             plate?.userData.dispose()
             env.dispose()
             renderer.dispose()
+            renderer.forceContextLoss()
             api = null
         }
     })
@@ -141,6 +146,15 @@
         text, code, stamp
         api?.rebuild()
     })
+
+    // iOS only hands out motion events after the user says yes
+    let needsMotionPermission = $state(
+        typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function",
+    )
+
+    function askMotion() {
+        DeviceOrientationEvent.requestPermission().finally(() => (needsMotionPermission = false))
+    }
 
     export function snapshot() {
         return canvas?.toDataURL("image/png")
@@ -153,7 +167,12 @@
             <Plate {text} {code} {stamp} />
         </div>
     {:else}
-        <canvas bind:this={canvas} class="h-full w-full touch-none {dragging ? 'cursor-grabbing' : 'cursor-grab'}"
+        <canvas bind:this={canvas} class="h-full w-full touch-pan-y {dragging ? 'cursor-grabbing' : 'cursor-grab'}"
             aria-label="{text} plate in 3D, drag to rotate"></canvas>
+        {#if needsMotionPermission}
+            <button onclick={askMotion} class="absolute top-3 right-3 rounded-full bg-black/60 px-3 py-1 text-xs text-zinc-200">
+                Tilt to look around
+            </button>
+        {/if}
     {/if}
 </div>
