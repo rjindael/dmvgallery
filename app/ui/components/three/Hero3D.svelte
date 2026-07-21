@@ -68,6 +68,7 @@
             if (o) router.visit(`/plates/${o.userData.plate.id}`)
         }
         canvas.addEventListener("pointermove", move)
+        canvas.addEventListener("pointerdown", move)
         canvas.addEventListener("click", click)
 
         function resize() {
@@ -113,6 +114,7 @@
             items.forEach(m => m.userData.dispose())
             env.dispose()
             renderer.dispose()
+            renderer.forceContextLoss()
         }
     })
 </script>
