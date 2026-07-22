@@ -4,7 +4,7 @@ Every rejected vanity plate in America we could get our hands on 🚗
 
 The big brother of [ca-dmv-bot](https://github.com/rjindael/ca-dmv-bot). Instead of posting California's rejected plate applications one at a time, DMV Gallery scrapes every public records release we know of, from every state that's handed one over, into one searchable site:
 
-- **Browse & search** ~290k plates from 25 states by state, status, year, or what the applicant claimed it meant
+- **Browse & search** ~375k plates from 32 states plus DC by state, status, year, or what the applicant claimed it meant
 - **Plate pages** with a 3D plate you can spin around, the applicant's explanation and the reviewer's notes (where the state kept them), lookalikes and the same plate in other states
 - **You're the DMV**: read the application, approve or deny it, then find out what California actually did and how everyone else voted
 - **Would my plate get rejected?** Checks your idea against every denied/banned list on file, including 0-for-O style lookalikes and banned words hiding inside it. Renders it in 3D in any state's style, and you can download the picture.
@@ -16,18 +16,43 @@ Built on [Circus](https://github.com/rjindael/circus), with Postgres doing all t
 
 ## Data
 
-| State | What | Plates |
-| --- | --- | --- |
-| California | Review committee applications 2013, 2015–2017, with applicant meanings, reviewer comments & verdicts | ~40k |
-| Arizona | Disapproved list (2022), prohibited list (2014) | ~62k |
-| Massachusetts | Denied vanity plates 2013, 2018–2022 | ~36k |
-| Michigan | Banned word file (2022) | ~19k |
-| Wisconsin | Objectionable list, 2013/2021/2022 decisions, recalled plates | ~11k |
-| New York | Rejected 2010–2014, the "Red Guide", special reservations, pulled plates 2017–2021 | ~10k |
-| North Carolina, Texas, Virginia, Maryland, Montana, Louisiana, New Jersey, Florida, Connecticut, Oregon, Washington | denied/banned lists of various vintages | ~38k |
-| Arkansas, DC, Georgia, Iowa, Kansas, Maine, Oklahoma, Vermont | 2012 banned lists from [Government Attic](https://www.governmentattic.org/docs/StateDMV-ForbidPlates.html), scanned and OCR'd | ~76k |
+| State | Years | Plates |
+| --- | --- | ---: |
+| Arizona | 2014–2022 | 61,713 |
+| Arkansas | 2012 | 9,464 |
+| California (with applicant & reviewer notes) | 2013–2017 | 40,636 |
+| Colorado | 2012–2023 | 30,191 |
+| Connecticut | 2021 | 77 |
+| District of Columbia | 2012–2025 | 24,100 |
+| Florida | 2018–2022 | 1,389 |
+| Georgia | 2012 | 9,662 |
+| Illinois | 2024 | 335 |
+| Indiana | 2022 | 722 |
+| Iowa | 2012 | 2,062 |
+| Kansas | 2012 | 1,112 |
+| Louisiana |  | 2,209 |
+| Maine | 2012 | 6,208 |
+| Maryland | 2014–2025 | 8,221 |
+| Massachusetts | 2013–2022 | 35,667 |
+| Michigan | 2022–2025 | 46,527 |
+| Missouri | 2022–2023 | 963 |
+| Montana | 2014 | 4,139 |
+| New Hampshire | 2024 | 342 |
+| New Jersey | 2013 | 2,127 |
+| New York | 2010–2022 | 12,059 |
+| North Carolina | 2022 | 9,413 |
+| Ohio | 2010–2024 | 3,721 |
+| Oklahoma | 2013 | 997 |
+| Oregon | 2013–2025 | 454 |
+| Pennsylvania | 2025 | 3,778 |
+| Texas | 2012–2025 | 17,211 |
+| Utah | 2012 | 736 |
+| Vermont | 2012 | 22,102 |
+| Virginia | 2022 | 5,615 |
+| Washington | 2013 | 16 |
+| Wisconsin | 2013–2022 | 10,721 |
 
-Most of it was pried loose by journalists and [MuckRock](https://www.muckrock.com) users. Every source, with links to the original files, is listed on `/sources` and defined in [`app/scrapers/catalog.py`](app/scrapers/catalog.py).
+Most of it was pried loose by journalists, local newsrooms and [MuckRock](https://www.muckrock.com) users. Still missing: Alabama, Alaska, Delaware, Hawaii, Idaho, Kentucky, Minnesota, Mississippi, Nebraska, Nevada, New Mexico, North Dakota, Rhode Island, South Carolina, South Dakota, Tennessee, West Virginia and Wyoming. Several of those have refused requests outright (Nebraska, Tennessee, Wyoming) or only released lists behind sites that block downloads. Every source, with links to the original files, is listed on `/sources` and defined in [`app/scrapers/catalog.py`](app/scrapers/catalog.py).
 
 ### Adding a source
 
