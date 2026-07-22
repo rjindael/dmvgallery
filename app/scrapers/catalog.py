@@ -15,6 +15,7 @@ import json
 import re
 import urllib.request
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from app.scrapers.readers import (
     as_date, column, read_csv, read_lines, read_pdf_text, read_sheet, text, zip_member,
@@ -342,13 +343,23 @@ def tx_2025(files):
         yield from _tx_pdf(data, date_first=False)
 
 
+TXDMV_REPO = f"{GH}/spotlightishere/TxDMV-Denied-Plates/main/PDFs"
+TX_REVISED = {"03-2021", "09-2021", "10-2021", "11-2021"}
+
+
+def _tx_month(month, year):
+    name = f"{month:02d}-{year}"
+    return f"{TXDMV_REPO}/{name}{'.v2' if name in TX_REVISED else ''}.pdf"
+
+
 @source(
     slug="tx-2021",
     state="TX",
-    title="Declined plates by month, Jan–Sep 2021",
-    urls=[f"{MUCKROCK}/2022/03/18/{m:02d}-2021.pdf" for m in range(1, 10)],
+    title="Declined plates by month, 2021",
+    urls=[_tx_month(m, 2021) for m in range(1, 13)],
     format="pdf",
-    provenance="MuckRock request #125675 by Adam Steinbaugh",
+    provenance="Texas DMV public information release to spotlightishere (Jan–Sep also via MuckRock #125675)",
+    page_url="https://github.com/spotlightishere/TxDMV-Denied-Plates",
     years=(2021, 2021),
 )
 def tx_2021(files):
@@ -795,3 +806,391 @@ for _state, _name, _years in [
     ("VT", "VT-BannedPlates_2012", (2012, 2012)),
 ]:
     _governmentattic(_state, _name, _years)
+
+
+# newer releases, mostly obtained by local news outlets and published alongside
+# their stories. One plate per line unless noted.
+
+def pdf_lines(files, headers=(), status="banned", year=None, max_len=8):
+    skip = {h.upper() for h in headers}
+    for _, data in files:
+        for page in read_pdf_text(data):
+            for line in page.splitlines():
+                line = line.strip()
+                if line and len(line) <= max_len and line.upper() not in skip:
+                    yield {"text": line, "status": status, "year": year}
+
+
+def pdf_regex(files, pattern, build):
+    rx = re.compile(pattern)
+    for _, data in files:
+        for page in read_pdf_text(data):
+            for line in page.splitlines():
+                m = rx.match(line.strip())
+                if m:
+                    row = build(m)
+                    if row:
+                        yield row
+
+
+def _dated(text_, when, status="denied", **extra):
+    d = as_date(when)
+    return {"text": text_, "status": status, "requested_on": d, "year": d.year if d else None, **extra}
+
+
+GDRIVE = "https://drive.google.com/uc?export=download&id="
+
+
+@source(
+    slug="tx-2022",
+    state="TX",
+    title="Declined plates by month, 2022",
+    urls=[_tx_month(m, 2022) for m in range(1, 13)],
+    format="pdf",
+    provenance="Texas DMV public information release to spotlightishere",
+    page_url="https://github.com/spotlightishere/TxDMV-Denied-Plates",
+    years=(2022, 2022),
+)
+def tx_2022(files):
+    for _, data in files:
+        yield from _tx_pdf(data, date_first=True)
+
+
+@source(
+    slug="co-2023-omit",
+    state="CO",
+    title="Offensive / omit list, 2023",
+    urls=[f"{GDRIVE}1kn7AmM6HhR-ue5GwsruPh26EaFVGIOM7"],
+    format="pdf",
+    provenance="Colorado DMV, published by Denver7",
+    page_url="https://www.denver7.com/news/trending/these-were-colorados-rejected-personalized-license-plates-for-2023",
+    description="Every configuration Colorado's system refuses outright.",
+    years=(2023, 2023),
+)
+def co_omit(files):
+    yield from pdf_regex(files, r"^Offensive/Omit (.+)$", lambda m: {"text": m.group(1), "status": "banned", "year": 2023})
+
+
+@source(
+    slug="co-2023",
+    state="CO",
+    title="Rejected personalized plates, 2023",
+    urls=[f"{GDRIVE}17XnRXzUDeZRC2LLzHQhqZ7quezAC1N4K"],
+    format="pdf",
+    provenance="Colorado DMV, published by Westword and Denver7",
+    page_url="https://www.denver7.com/news/trending/these-were-colorados-rejected-personalized-license-plates-for-2023",
+    years=(2023, 2023),
+)
+def co_2023(files):
+    yield from pdf_lines(files, headers=("Restricted ID",), status="denied", year=2023)
+
+
+@source(
+    slug="co-2022",
+    state="CO",
+    title="Plates added to the offensive list, 2022",
+    urls=[f"{GDRIVE}1ZTwCtBmNV6krj82GdBv19VA5sY1FPOG7"],
+    format="pdf",
+    provenance="Colorado DMV, published by The Colorado Sun",
+    page_url="https://coloradosun.com/2023/01/09/offensive-license-plates/",
+    years=(2022, 2022),
+)
+def co_2022(files):
+    yield from pdf_regex(
+        files, r"^Offensive/Omit (.+?) (\d{2}-\w{3}-\d{4}) \d\d:\d\d:\d\d$",
+        lambda m: _dated(m.group(1), datetime.strptime(m.group(2), "%d-%b-%Y"), status="denied"),
+    )
+
+
+@source(
+    slug="mi-2025",
+    state="MI",
+    title="Banned word file, January 2025",
+    urls=["https://bridgemi.com/wp-content/uploads/2025/01/Bad-Word-File_01.10.2025-compressed.pdf"],
+    format="pdf",
+    provenance="Michigan Secretary of State via a Bridge Michigan FOIA request",
+    page_url="https://bridgemi.com/michigan-politics/awwhell-no-see-which-license-plates-are-2damfun-michigan/",
+    years=(2025, 2025),
+)
+def mi_2025(files):
+    for row in mi(files):
+        row["year"] = 2025
+        yield row
+
+
+@source(
+    slug="pa-2025",
+    state="PA",
+    title="Rejected personalized plates, 2025",
+    urls=["https://local21news.com/resources/pdf/af2c8364-c937-4778-89b4-88793924f790-plates11.pdf"],
+    format="pdf",
+    provenance="PennDOT, released to CBS 21",
+    page_url="https://local21news.com/news/local/full-list-penndot-rejected-personalized-license-plates-in-2025-vulgar-sexual-innuendos-law-enforcement-rules-pennsylvania-department-transportation-pa",
+    years=(2025, 2025),
+)
+def pa_2025(files):
+    yield from pdf_lines(files, headers=("Decode",), status="denied", year=2025)
+
+
+@source(
+    slug="md-2025",
+    state="MD",
+    title="Rejected and restricted plates, 2025",
+    urls=["https://wtop.com/wp-content/uploads/2026/03/MD-BANNED-PLATES-1.pdf"],
+    format="pdf",
+    provenance="Maryland MVA, published by WTOP",
+    page_url="https://wtop.com/local/2026/03/from-oldaf-to-elonno-which-dc-area-custom-license-plates-were-rejected-in-2025",
+    years=(2025, 2025),
+)
+def md_2025(files):
+    yield from pdf_lines(files, headers=("Restricted Word",), status="denied", year=2025)
+
+
+@source(
+    slug="dc-2025",
+    state="DC",
+    title="Rejected plates, 2025",
+    urls=["https://wtop.com/wp-content/uploads/2026/03/DC-Banned-Plates-1.pdf"],
+    format="pdf",
+    provenance="DC DMV, published by WTOP",
+    page_url="https://wtop.com/local/2026/03/from-oldaf-to-elonno-which-dc-area-custom-license-plates-were-rejected-in-2025",
+    years=(2025, 2025),
+)
+def dc_2025(files):
+    yield from pdf_lines(files, headers=("Tag #",), status="denied", year=2025)
+
+
+@source(
+    slug="ny-2022-pulled",
+    state="NY",
+    title="Pulled plates, 2022",
+    urls=["https://pix11.com/wp-content/uploads/sites/25/2023/01/Pulled-Plates-2022.pdf"],
+    format="pdf",
+    provenance="New York DMV, published by PIX11",
+    years=(2022, 2022),
+)
+def ny_2022(files):
+    for row in pdf_lines(files, status="recalled", year=2022):
+        if not row["text"].lower().startswith("pulled"):
+            yield row
+
+
+@source(
+    slug="in-2022",
+    state="IN",
+    title="Denied personalized plate messages, 2022",
+    urls=["https://s3.documentcloud.org/documents/23557214/bmv_denied_-plp_-messages_-2022-002.pdf"],
+    format="pdf",
+    provenance="Indiana BMV, published by WCPO",
+    years=(2022, 2022),
+)
+def in_2022(files):
+    yield from pdf_lines(files, status="denied", year=2022)
+
+
+def _oh(files):
+    yield from pdf_regex(files, r"^(.+?) (\d{1,2}/\d{1,2}/\d{4})$", lambda m: _dated(m.group(1), m.group(2)))
+
+
+for _slug, _url, _title, _by, _years in [
+    ("oh-2021", "https://s3.documentcloud.org/documents/21173242/vanity-license-plates-denied-by-ohio-bmv-in-2021.pdf",
+     "Denied special plates, 2021", "WCPO", (2021, 2022)),
+    ("oh-2022", "https://ewscripps.brightspotcdn.com/c1/8d/39ca5d0c458ca002d6b50dcc7c88/2022-denied-special-plates.pdf",
+     "Denied special plates, 2022", "News 5 Cleveland", (2022, 2022)),
+    ("oh-2023", f"{GDRIVE}1S8MSe-Kz5AQ17wxjEPSfBqirREH7T8cq",
+     "Denied special plates, Dec 2022 – Dec 2023", "FOX19", (2022, 2023)),
+    ("oh-2024", "https://www.nbc4i.com/wp-content/uploads/sites/18/2025/01/Specialty-Plate-Denials-12.16.23-12.16.24.pdf",
+     "Denied special plates, Dec 2023 – Dec 2024", "NBC4 Columbus", (2023, 2024)),
+]:
+    CATALOG[_slug] = Source(
+        slug=_slug, state="OH", title=_title, urls=[_url], parse=_oh, format="pdf",
+        provenance=f"Ohio BMV, published by {_by}", years=_years,
+    )
+
+
+@source(
+    slug="il-2024",
+    state="IL",
+    title="Denied personalized plates, 2024",
+    urls=["https://www.wcia.com/wp-content/uploads/sites/44/2025/01/Plate-Denial-List-2024.pdf"],
+    format="pdf",
+    provenance="Illinois Secretary of State via a WCIA FOIA request",
+    years=(2024, 2024),
+)
+def il_2024(files):
+    yield from pdf_regex(
+        files, r"^(.+?) (20\d{6})$", lambda m: _dated(m.group(1), datetime.strptime(m.group(2), "%Y%m%d"))
+    )
+
+
+@source(
+    slug="or-2025",
+    state="OR",
+    title="Denied custom plates, 2025",
+    urls=["https://bloximages.chicago2.vip.townnews.com/centraloregondaily.com/content/tncms/assets/v3/editorial/7/3e/73ec735d-e152-4fde-9c41-d0f598431ed1/695465b984b37.pdf.pdf"],
+    format="pdf",
+    provenance="Oregon DMV, published by Central Oregon Daily",
+    years=(2025, 2025),
+)
+def or_2025(files):
+    def build(m):
+        reason = m.group(2).removeprefix("Configuration ").rstrip(".")
+        return _dated(m.group(1), m.group(3), reason=reason[:1].upper() + reason[1:])
+    yield from pdf_regex(files, r"^(.+?) (Configuration .+?) (\d{1,2}/\d{1,2}/\d{4})$", build)
+
+
+def _fl_review(files):
+    def build(m):
+        decision = m.group(2)
+        status = {"R": "denied", "A": "approved"}.get(decision, "unknown")
+        return _dated(m.group(1), m.group(5), status=status, reviewer_comments=m.group(4) or None)
+    yield from pdf_regex(files, r"^(.+?)\s+(A/R|R|A)\s+([RUAO])\s*(.*?)\s*(\d{1,2}/\d{1,2}/\d{4})$", build)
+
+
+@source(
+    slug="fl-2022",
+    state="FL",
+    title="Personalized plate review, 2022",
+    urls=["https://static.fox35orlando.com/www.fox35orlando.com/content/uploads/2023/01/Rejected-PLP-2022.pdf"],
+    format="pdf",
+    provenance="Florida HSMV, published by FOX 35 Orlando",
+    years=(2022, 2022),
+)
+def fl_2022(files):
+    yield from _fl_review(files)
+
+
+@source(
+    slug="fl-2018-2019",
+    state="FL",
+    title="Personalized plate review, Jan 2018 – Apr 2019",
+    urls=["https://assets.documentcloud.org/documents/5796196/Jan2018-April2019.pdf"],
+    format="pdf",
+    provenance="Florida HSMV, published by the Tampa Bay Times",
+    years=(2018, 2019),
+)
+def fl_2018(files):
+    yield from _fl_review(files)
+
+
+@source(
+    slug="mo-2022",
+    state="MO",
+    title="Denied personalized plate applications, 2022",
+    urls=["https://docs.google.com/spreadsheets/d/1XezAOmJgWrtKk5fVGvoxpYP9qXqajJVWxlL4OgxnzEs/export?format=csv"],
+    format="csv",
+    provenance="Missouri Department of Revenue via a Springfield News-Leader records request",
+    years=(2022, 2022),
+)
+def mo_2022(files):
+    for _, data in files:
+        for row in read_csv(data)[1:]:
+            if len(row) >= 2 and row[1].strip():
+                yield _dated(row[1], row[0])
+
+
+@source(
+    slug="mo-2023",
+    state="MO",
+    title="Denied personalized plate applications, 2023",
+    urls=["https://docs.google.com/spreadsheets/d/e/2PACX-1vS4qu7-Mq2-bkwuhc9BGVvZ8N5aFSafY7eKv1n5Cv0dWZjwsEBw8yI-eZKq6xTr95TLPR4rNAla3a3J/pub?output=csv"],
+    format="csv",
+    provenance="Missouri Department of Revenue via a Springfield News-Leader records request",
+    years=(2023, 2023),
+)
+def mo_2023(files):
+    for _, data in files:
+        for row in read_csv(data)[1:]:
+            if row and row[0].strip():
+                yield {"text": row[0], "status": "denied", "year": 2023,
+                       "extra": {"plate_type": row[1].strip().title()} if len(row) > 1 and row[1].strip() else {}}
+
+
+@source(
+    slug="nh-2024",
+    state="NH",
+    title="Denied vanity plates, 2024",
+    urls=["https://docs.google.com/spreadsheets/d/1hiVZxIBVbCr3jmFJ8bSMoBCcic2aJEu6EErWTGpk__Y/export?format=csv"],
+    format="csv",
+    provenance="New Hampshire DMV via a Concord Monitor Sunshine Week request",
+    page_url="https://www.concordmonitor.com/vanity-plates-license-sunshine-week-press-freedom-news-Concord-Monitor-59993257",
+    years=(2024, 2024),
+)
+def nh_2024(files):
+    for _, data in files:
+        rows = read_csv(data)
+        for row in rows[1:]:
+            if len(row) >= 5 and row[2].strip():
+                reason = re.sub(r"^[a-z]\.\s*", "", row[4].strip()).rstrip(";").strip()
+                yield _dated(row[2], row[3], reason=reason or None,
+                             extra={"town": row[1].strip().title()} if row[1].strip() else {})
+
+
+# the remaining 2012 government attic scans that have actual lists in them
+
+UT_REASONS = re.compile(
+    r"^(.+?) (SEX REFERENCE|DRUG REFERENCE|RACE REFERENCE|GANG REFERENCE|ALCOHOL REFERENCE|\w+ REFERENCE|"
+    r"PUBLIC WELFARE|DEROGATORY|ETHNIC|OBSCENE|SHOWS CONTEMPT|PROFANE|PUBLIC FORM)$"
+)
+
+
+@source(
+    slug="ut-2012-ga",
+    state="UT",
+    title="Denied personalized plates, 2012",
+    urls=[f"{GA_BASE}/ocr-pdf/UT-BannedPlates_2012.pdf"],
+    format="pdf",
+    provenance="FOIA requests collected by Government Attic, OCR'd by Dan Nguyen",
+    page_url="https://www.governmentattic.org/docs/StateDMV-ForbidPlates.html",
+    description="Scanned pages run through OCR, so a few plates may have a misread character.",
+    years=(2012, 2012),
+)
+def ut_2012(files):
+    for _, data in files:
+        for page in read_pdf_text(data):
+            for line in page.splitlines():
+                m = UT_REASONS.match(line.strip())
+                if m and len(m.group(1)) <= 8:
+                    yield {"text": m.group(1), "status": "denied", "year": 2012,
+                           "reason": m.group(2).capitalize(), "extra": {"ocr": True}}
+
+
+@source(
+    slug="co-2012-ga",
+    state="CO",
+    title="Offensive personalized plate list, November 2012",
+    urls=[f"{GA_BASE}/ocr-pdf/CO-BannedPlates_2012.pdf"],
+    format="pdf",
+    provenance="FOIA requests collected by Government Attic, OCR'd by Dan Nguyen",
+    page_url="https://www.governmentattic.org/docs/StateDMV-ForbidPlates.html",
+    description="Scanned pages run through OCR, so a few plates may have a misread character.",
+    years=(2012, 2012),
+)
+def co_2012(files):
+    for _, data in files:
+        for page in read_pdf_text(data):
+            if "OFFENSIVE PERSONALIZED PLATE LIST" not in page:
+                continue
+            for line in page.splitlines():
+                parts = line.split()
+                if len(parts) == 2 and all(OCR_PLATE.fullmatch(p) for p in parts):
+                    for p in parts:
+                        if p not in OCR_NOISE and re.search(r"[A-Z]", p):
+                            yield {"text": p, "status": "banned", "year": 2012, "extra": {"ocr": True}}
+
+
+@source(
+    slug="oh-2010-2012-ga",
+    state="OH",
+    title="Plates rejected as inappropriate, 2010–2011",
+    urls=[f"{GA_BASE}/ocr-pdf/OH-BannedPlates_2012.pdf"],
+    format="pdf",
+    provenance="FOIA requests collected by Government Attic, OCR'd by Dan Nguyen",
+    page_url="https://www.governmentattic.org/docs/StateDMV-ForbidPlates.html",
+    years=(2010, 2012),
+)
+def oh_2012(files):
+    yield from pdf_regex(
+        files, r"^([A-Z0-9 ]{2,8}) (20[01]\d{5}) 1 \w+$",
+        lambda m: _dated(m.group(1), datetime.strptime(m.group(2), "%Y%m%d"), extra={"ocr": True}),
+    )
