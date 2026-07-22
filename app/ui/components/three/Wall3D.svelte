@@ -44,6 +44,7 @@
         floor.rotation.x = -Math.PI / 2
         floor.position.set(0, -3, -190)
         scene.add(floor)
+        const structure = [floor]
         for (const side of [-1, 1]) {
             const wall = new THREE.Mesh(
                 new THREE.PlaneGeometry(400, 9),
@@ -52,6 +53,7 @@
             wall.rotation.y = side * -Math.PI / 2
             wall.position.set(side * (HALF + 0.08), 0.5, -190)
             scene.add(wall)
+            structure.push(wall)
         }
 
         const queue = [...plates]
@@ -133,6 +135,7 @@
             dragY = dragX = null
         }
         function keydown(e) {
+            if (e.target.closest?.("input, textarea, select, [contenteditable]")) return
             if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "s", "a", "d"].includes(e.key)) {
                 keys.add(e.key)
                 e.preventDefault()
@@ -154,6 +157,9 @@
         }
         function pointerdown(e) {
             downAt = performance.now()
+            // taps never fire a pointermove, so aim from where the finger landed
+            const r = canvas.getBoundingClientRect()
+            pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
             down(e)
         }
         function click() {
@@ -228,8 +234,13 @@
             window.removeEventListener("keydown", keydown)
             window.removeEventListener("keyup", keyup)
             slots.forEach(s => s.mesh?.userData.dispose())
+            structure.forEach(m => {
+                m.geometry.dispose()
+                m.material.dispose()
+            })
             env.dispose()
             renderer.dispose()
+            renderer.forceContextLoss()
         }
     })
 </script>
