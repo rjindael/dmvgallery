@@ -243,3 +243,32 @@ def test_state_page_fills_up_for_small_states(client):
     add(rows=[{"text": f"P{i}", "status": "denied"} for i in range(30)])
     props = client.get("/states/california", circus=True).json()["props"]
     assert len(props["plates"]) == 24
+
+
+def _with_pages(pages, fn, files=(("x.pdf", b""),)):
+    from app.scrapers import catalog
+    orig = catalog.read_pdf_text
+    catalog.read_pdf_text = lambda data: pages
+    try:
+        return list(fn(list(files)))
+    finally:
+        catalog.read_pdf_text = orig
+
+
+def test_newer_pdf_layouts():
+    from app.scrapers import catalog
+    out = _with_pages(["Configuration Formatted Denial Reason Added Date\n"
+                       "FU TINA Configuration is alarming, threatening, offending, or misleading. 12/23/2025\n"], catalog.or_2025)
+    assert out[0]["text"] == "FU TINA" and out[0]["reason"].startswith("Is alarming")
+    assert out[0]["requested_on"] == date(2025, 12, 23)
+
+    out = _with_pages(["PLATE CONFIGURATION FINAL REVIEW\n0R3  GUN R R 7/14/2022\nW-KNIGHT A O Ok by us 1/12/2018\n"],
+                      catalog.fl_2022)
+    assert [(p["text"], p["status"]) for p in out] == [("0R3  GUN", "denied"), ("W-KNIGHT", "approved")]
+    assert out[1]["reviewer_comments"] == "Ok by us"
+
+    out = _with_pages(["Plate Denial Date\nKLLER 20241220\n"], catalog.il_2024)
+    assert out[0]["requested_on"] == date(2024, 12, 20)
+
+    out = _with_pages(["BIGBUD DRUG REFERENCE\nMEOW ALREADY ISSUED\nTWO WD SEX REFERENCE\n"], catalog.ut_2012)
+    assert [p["text"] for p in out] == ["BIGBUD", "TWO WD"]
