@@ -1194,3 +1194,43 @@ def oh_2012(files):
         files, r"^([A-Z0-9 ]{2,8}) (20[01]\d{5}) 1 \w+$",
         lambda m: _dated(m.group(1), datetime.strptime(m.group(2), "%Y%m%d"), extra={"ocr": True}),
     )
+
+
+ND_SUBJECT = re.compile(
+    r"^RE:\s*(?:Your License Plate|License Plate(?: Request)?|Personalized Plate)\s*-?\s*([A-Za-z0-9]{2,8})\s*$"
+)
+ND_DATE = re.compile(
+    r"^(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})"
+)
+# the scan mangled one letter of this plate; the letter itself is otherwise readable
+ND_OCR_FIXES = {"DOOBARLI": "DOOBARU"}
+
+
+@source(
+    slug="nd-2010-2012-ga",
+    state="ND",
+    title="Recall and denial letters, 2010–2012",
+    urls=[f"{GA_BASE}/ocr-pdf/ND-BannedPlates_2010-2012.pdf"],
+    format="pdf",
+    provenance="FOIA requests collected by Government Attic, OCR'd by Dan Nguyen",
+    page_url="https://www.governmentattic.org/docs/StateDMV-ForbidPlates.html",
+    description="North Dakota keeps no list, but released the letters it sent when recalling or refusing plates.",
+    years=(2010, 2012),
+)
+def nd_letters(files):
+    for _, data in files:
+        when = None
+        for page in read_pdf_text(data):
+            for line in page.splitlines():
+                line = line.strip()
+                d = ND_DATE.match(line)
+                if d:
+                    when = datetime.strptime(" ".join(d.groups()), "%B %d %Y")
+                    continue
+                m = ND_SUBJECT.match(line)
+                if not m or m.group(1).isdigit():
+                    continue
+                plate = ND_OCR_FIXES.get(m.group(1).upper(), m.group(1).upper())
+                # PLAYBOY is the applicant's appeal of a refusal, the rest are recall notices
+                status = "denied" if line.startswith("RE: Personalized Plate") else "recalled"
+                yield _dated(plate, when, status=status, extra={"ocr": True})
