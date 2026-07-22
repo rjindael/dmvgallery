@@ -1,4 +1,5 @@
 from app import stats
+from app.data.states import NO_RECORDS
 from app.controllers.shared import cards
 from app.models.plate import Plate
 from app.models.source import Source
@@ -19,6 +20,7 @@ class StateController:
         sources = Source.where("state_code", state.code).order_by("year_from").get()
         return render("States/Show", {
             "state": {**state.to_dict(), **row},
+            "missing": NO_RECORDS.get(state.code),
             "sources": [{**s.to_dict(), "years": s.years} for s in sources],
             "years": lambda: stats.by_year(state.code),
             "reasons": lambda: stats.reasons(state.code, 8),
