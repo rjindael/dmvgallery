@@ -71,3 +71,20 @@ def rows():
             "tile_x": col,
             "tile_y": row,
         }
+
+
+# why there's nothing on file, for the states that never handed anything over
+NO_RECORDS = {
+    "AL": "Alabama's revenue department excludes motor vehicle records from its open records policy. "
+          "Only the odd recalled plate (like S8TAN) has ever made the news.",
+    "DE": "Delaware's DMV says it keeps no database of rejections, and its vanity plate program has been on hold "
+          "since a 2024 court ruling.",
+    "HI": "Plates are handled by the counties, and Honolulu and Hawaii County both say they keep no list of "
+          "rejections.",
+    "MS": "No public records release or news coverage of Mississippi's rejected plates has turned up.",
+    "NM": "The MVD has answered requests with \"no responsive documents\", since its records are filed by customer, "
+          "not by plate.",
+    "SC": "SCDMV says it doesn't keep records of rejected applications.",
+    "WV": "West Virginia's DMV says it keeps no list of denied or prohibited plates.",
+    "WY": "WYDOT keeps a prohibited word list, but the only released copy is on a site we can't download from.",
+}
