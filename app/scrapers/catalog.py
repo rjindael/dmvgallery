@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from app.scrapers.readers import (
-    as_date, column, read_csv, read_lines, read_pdf_text, read_sheet, text, zip_member,
+    as_date, column, decode, html_text, read_csv, read_lines, read_pdf_text, read_sheet, text, zip_member,
 )
 
 MUCKROCK = "https://cdn.muckrock.com/foia_files"
@@ -1234,3 +1234,320 @@ def nd_letters(files):
                 # PLAYBOY is the applicant's appeal of a refusal, the rest are recall notices
                 status = "denied" if line.startswith("RE: Personalized Plate") else "recalled"
                 yield _dated(plate, when, status=status, extra={"ocr": True})
+
+
+# the hold-outs: states that only ever released lists to reporters or in court
+
+PLATE_LINE = re.compile(r"[A-Z0-9][A-Z0-9 .\-*&@!]{0,7}")
+
+
+def longest_plate_run(lines, min_run=8):
+    """Articles that reproduce a list put it in one solid block of plate-shaped lines."""
+    best, run = [], []
+    for line in lines + [""]:
+        if PLATE_LINE.fullmatch(line) and re.search(r"[A-Z]", line):
+            run.append(line)
+        else:
+            if len(run) > len(best):
+                best = run
+            run = []
+    return best if len(best) >= min_run else []
+
+
+def _article(url, slug, state, title, provenance, years, status="denied"):
+    def parse(files):
+        for _, data in files:
+            for plate in longest_plate_run(html_text(data)):
+                yield {"text": plate, "status": status, "year": years[1]}
+
+    CATALOG[slug] = Source(
+        slug=slug, state=state, title=title, urls=[url], parse=parse, format="html",
+        provenance=provenance, page_url=url, years=years,
+    )
+
+
+_article(
+    "https://www.cbsnews.com/minnesota/news/license-plates-revoked/", "mn-2016-revoked", "MN",
+    "Plates revoked after a review of every personalized plate, 2016",
+    "Minnesota Department of Public Safety list obtained by WCCO", (2016, 2016), status="recalled",
+)
+_article(
+    "https://www.yahoo.com/news/articles/no-butts-no-6-7-110243619.html", "tn-2025-sample", "TN",
+    "Some of the 871 plates rejected in 2025",
+    "Tennessee Department of Revenue records via The Tennessean (a sample; the full list wasn't published openly)",
+    (2025, 2025),
+)
+
+
+NV_STATUS = (("DENI", "denied"), ("RECALL", "recalled"), ("APPROV", "approved"))
+
+
+@source(
+    slug="nv-2024-2025",
+    state="NV",
+    title="Review committee decisions, April 2024 – March 2025",
+    urls=[f"https://datawrapper.dwcdn.net/{k}/dataset.csv" for k in
+          ("NpWGx/1", "F6Ih1/1", "JNn2s/1", "nrO8b/1", "UZG4f/1", "1zHkB/3")],
+    format="csv",
+    provenance="Nevada DMV committee log obtained by KLAS 8 News Now",
+    page_url="https://www.yahoo.com/news/not-personal-dmv-h8s-latest-000943696.html",
+    description="Every plate the committee looked at, with the DMV's note on why it was flagged.",
+    years=(2024, 2025),
+)
+def nv_2024(files):
+    for _, data in files:
+        for line in decode(data).splitlines():
+            cells = [c.strip() for c in line.split("\t")]
+            if len(cells) < 4 or not cells[0]:
+                continue
+            decision = cells[3].upper()
+            # "Approve w/ restriction" still means the plate was issued; tiebreakers stay unknown
+            status = next((st for prefix, st in NV_STATUS if decision.startswith(prefix)), "unknown")
+            yield {
+                "text": cells[0], "status": status, "year": 2025,
+                "reviewer_comments": cells[2] or None,
+                "extra": {"plate_type": cells[1], "decision": cells[3]} if cells[1] else {"decision": cells[3]},
+            }
+
+
+@source(
+    slug="ne-2002-2019",
+    state="NE",
+    title="Denied plate messages, 2002–2019",
+    urls=["https://gray-arc-content.s3.amazonaws.com/KOLNKGIN/Denied%20Nebraska%20License%20Plates.pdf"],
+    format="pdf",
+    provenance="Nebraska DMV, published by KOLN/KGIN and WOWT",
+    page_url="https://www.wowt.com/content/news/DMV-rejects-thousands-of-vanity-license-plate-messages-from-IHATEIA-to-YASSS-564813302.html",
+    years=(2002, 2019),
+)
+def ne_2019(files):
+    for row in pdf_lines(files, headers=("MESSAGE",), status="denied"):
+        yield row
+
+
+@source(
+    slug="ne-2023",
+    state="NE",
+    title="Rejected plate list, 2023",
+    urls=["https://e.infogram.com/dbf1580f-a345-4892-bc0a-ae190971db23?src=embed"],
+    format="html",
+    provenance="Nebraska DMV, published by WOWT",
+    page_url="https://www.wowt.com/2023/02/23/rejected-by-nebraska-dmv-how-specialized-license-plates-are-processed/",
+    years=(2023, 2023),
+)
+def ne_2023(files):
+    for _, data in files:
+        m = re.search(r"window\.infographicData\s*=\s*(\{.*?\});\s*</script>", decode(data), re.S)
+        if not m:
+            continue
+
+        def sheets(o):
+            if isinstance(o, dict):
+                if "chartData" in o and isinstance(o["chartData"], dict):
+                    yield from o["chartData"].get("data", [])
+                for v in o.values():
+                    yield from sheets(v)
+            elif isinstance(o, list):
+                for v in o:
+                    yield from sheets(v)
+
+        for sheet in sheets(json.loads(m.group(1))):
+            for row in sheet:
+                for cell in row:
+                    if isinstance(cell, str) and cell.strip():
+                        yield {"text": cell, "status": "banned", "year": 2023}
+
+
+@source(
+    slug="ky-2024",
+    state="KY",
+    title="Denied personalized plates, 2024",
+    urls=["https://docs.google.com/spreadsheets/d/17BKNufdKjBLedPeltFZmWZlLXRuG-NC2/export?format=csv"],
+    format="csv",
+    provenance="Kentucky Transportation Cabinet records released to the Lexington Herald-Leader",
+    page_url="https://www.yahoo.com/news/articles/fafo-ky-license-plate-requests-100000895.html",
+    years=(2024, 2024),
+)
+def ky_2024(files):
+    for _, data in files:
+        for row in read_csv(data)[1:]:
+            # "Plate Mask" denials are format/availability conflicts, not content
+            if len(row) >= 2 and row[0].strip() and "186.174" in row[1]:
+                yield {"text": row[0], "status": "denied", "year": 2024, "reason": "Obscene or discriminatory (KRS 186.174)"}
+
+
+def _ak_table(files, year):
+    for _, data in files:
+        for page in read_pdf_text(data):
+            for line in page.splitlines():
+                if "AAC" in line:
+                    yield {"text": line.split()[0], "status": "denied", "year": year}
+
+
+@source(
+    slug="ak-2016",
+    state="AK",
+    title="Rejected personalized plates, 2016",
+    urls=["https://s3.amazonaws.com/arc-wordpress-client-uploads/adn/wp-content/uploads/2017/08/09090335/2016-Rejected-Alaska-Personalized-License-Plates.pdf"],
+    format="pdf",
+    provenance="Alaska DMV, published by the Anchorage Daily News",
+    page_url="https://adn.com/alaska-life/2017/08/09/here-are-all-the-personalized-license-plates-the-alaska-dmv-rejected-for-being-offensive",
+    years=(2016, 2016),
+)
+def ak_2016(files):
+    yield from _ak_table(files, 2016)
+
+
+@source(
+    slug="ak-2017",
+    state="AK",
+    title="Rejected personalized plates, Jan–Aug 2017",
+    urls=["https://s3.amazonaws.com/arc-wordpress-client-uploads/adn/wp-content/uploads/2017/08/09090351/2017-Rejected-Alaska-Personalized-License-Plates.pdf"],
+    format="pdf",
+    provenance="Alaska DMV, published by the Anchorage Daily News",
+    page_url="https://adn.com/alaska-life/2017/08/09/here-are-all-the-personalized-license-plates-the-alaska-dmv-rejected-for-being-offensive",
+    years=(2017, 2017),
+)
+def ak_2017(files):
+    yield from _ak_table(files, 2017)
+
+
+@source(
+    slug="ak-2018-2021",
+    state="AK",
+    title="Personalized plate denials, Oct 2018 – Jan 2021",
+    urls=["https://mustreadalaska.com/wp-content/uploads/2021/01/Personalized-Plate-Denials-Oct-2018-Jan-2021.pdf"],
+    format="pdf",
+    provenance="Alaska Department of Administration, published by Must Read Alaska",
+    years=(2018, 2021),
+)
+def ak_2021(files):
+    yield from pdf_lines(files, status="denied")
+
+
+SPOKESMAN = "https://www.spokesman.com/stories/2026/mar/08/inappropriate-obscene-and-vulgar-these-are-some-of/"
+
+
+def _spokesman(state):
+    def parse(files):
+        for _, data in files:
+            lines = html_text(data)
+            try:
+                split = next(i for i, l in enumerate(lines) if l.startswith("Partial list of those rejected in Spokane"))
+            except StopIteration:
+                return
+            if state == "ID":
+                # kootenai county, each with the applicant's explanation
+                for line in lines[:split]:
+                    m = re.match(r"^([A-Z0-9][A-Z0-9 ]{0,7}) [–-] (.+)$", line)
+                    if m:
+                        meaning = m.group(2).strip().strip("“”\"").strip()
+                        yield {"text": m.group(1), "status": "denied", "year": 2025, "customer_meaning": meaning}
+            else:
+                for plate in longest_plate_run(lines[split + 1:]):
+                    yield {"text": plate, "status": "denied", "year": 2025}
+    return parse
+
+
+for _state, _slug, _title in [
+    ("ID", "id-2025-kootenai", "Some of Kootenai County's rejected plates, 2025"),
+    ("WA", "wa-2025-spokane", "Some of Spokane County's rejected plates, 2025"),
+]:
+    CATALOG[_slug] = Source(
+        slug=_slug, state=_state, title=_title, urls=[SPOKESMAN], parse=_spokesman(_state), format="html",
+        provenance="Public records request by The Spokesman-Review (a partial list)", page_url=SPOKESMAN,
+        years=(2025, 2025),
+    )
+
+
+ITD = "https://itd.idaho.gov/wp-content/uploads"
+# each order is about one plate (Kooch covers two); the plate is pulled from the order's own text
+ID_ORDERS = {
+    f"{ITD}/2025/08/FOF-COL-Final_Order_License_Plate_Recall_Bochu_05-14-2025.pdf": (["LESBARU"], "recalled"),
+    f"{ITD}/2025/08/FOF-COL-Final_Order-License_Plate_Recall_Hawley_05-16-2025.pdf": (["MAGA AF"], "recalled"),
+    f"{ITD}/2025/08/FOF-COL-Final_Order_License-Plate_Recall_Veenstra_07-01-2025.pdf": (["MUFFLVR"], "denied"),
+    f"{ITD}/2026/04/DMV_License_Plate_Recall_Kooch_11-4-2025.pdf": (["H00CHI", "K00CHI"], "recalled"),
+    f"{ITD}/2026/06/DMV_License-Plate_Recall_Blough_05-06-2026.pdf": (["BUTSTFF"], "recalled"),
+    f"{ITD}/2026/06/DMV_License-Plate_Recall_Gballs_05-18-2026.pdf": (["B4LLS"], "recalled"),
+    f"{ITD}/2026/08/DMV_License-Plate_Recall_Cox_10-6-2025.pdf": (["7AZFK"], "recalled"),
+}
+
+
+@source(
+    slug="id-recall-orders",
+    state="ID",
+    title="Plate recall hearing orders, 2025–2026",
+    urls=list(ID_ORDERS),
+    format="pdf",
+    provenance="Idaho Transportation Department / Office of Administrative Hearings final orders",
+    page_url="https://itd.idaho.gov/guide/rules-policy/",
+    description="Owners who fought a recall in front of a hearing officer, and lost.",
+    years=(2025, 2026),
+)
+def id_orders(files):
+    for url, data in files:
+        plates, status = ID_ORDERS.get(url, ([], "recalled"))
+        body = " ".join(read_pdf_text(data))
+        for plate in plates:
+            if plate in body:
+                yield {"text": plate, "status": status, "year": 2025}
+
+
+SD_COMPLAINT = "https://news.justia.com/wp-content/uploads/2023/11/Hart-v.-Houdyshell-et-al-Complaint.pdf"
+# plates the complaint names as denied by the department of revenue; each is checked against the filing
+SD_PLATES = (
+    "REZWEED REZNDN REZMADE REZZED RAM1REZ HELLBOY HELBOY RZNHELL RAZNHEL HELLHRS BEERUS HLDMYBR BYOB BEER4ME "
+    "BEERMOM VETTKLR HIPIKLR OVERKIL URKLNME MAFIA 6IX9INE 698 69BUICK 69CADY HLZ WHTWDOW JRKFACE WINE CBDGRL "
+    "PBS FRITOS MIMSI SIXFIVE SFX DRACO WURST HELMET BELUSHI MIYAGI1 CAUSTIC IH8UALL IH8U SATAN S8N SIX66 DEV1L"
+).split()
+
+
+@source(
+    slug="sd-2018-2023",
+    state="SD",
+    title="Denials named in Hart v. Houdyshell, 2018–2023",
+    urls=[SD_COMPLAINT],
+    format="pdf",
+    provenance="Complaint filed by the ACLU of South Dakota, citing 2,135 denials the department released",
+    page_url=SD_COMPLAINT,
+    years=(2018, 2023),
+)
+def sd_complaint(files):
+    for _, data in files:
+        body = " ".join(read_pdf_text(data))
+        for plate in SD_PLATES:
+            if re.search(rf"\b{re.escape(plate)}\b", body):
+                yield {"text": plate, "status": "denied", "year": 2023}
+
+
+RI_COMPLAINT = "https://www.riaclu.org/app/uploads/2020/07/200312_CarrollvCraddockComplaint.pdf"
+
+
+@source(
+    slug="ri-2020",
+    state="RI",
+    title="Prohibited and denied plates named in Carroll v. Craddock, 2020",
+    urls=[RI_COMPLAINT],
+    format="pdf",
+    provenance="Complaint filed by the ACLU of Rhode Island, quoting the DMV's prohibited list",
+    page_url=RI_COMPLAINT,
+    years=(2020, 2020),
+)
+def ri_complaint(files):
+    for _, data in files:
+        body = re.sub(r"\s+", " ", " ".join(read_pdf_text(data)))
+        lists = [
+            (r"list of prohibited vanity plates.*?including: (.+?), among others", "banned"),
+            (r"same list also purports to ban various common words such as (.+?), among others", "banned"),
+            (r"specifically denied requests for other special courtesy plates.*?including: (.+?), among others", "denied"),
+        ]
+        for pattern, status in lists:
+            m = re.search(pattern, body)
+            if not m:
+                continue
+            for word in re.split(r",\s*|\s+and\s+", m.group(1)):
+                word = re.sub(r"^and\s+", "", word.strip(" ."))
+                if re.fullmatch(r"[A-Z0-9]{2,8}", word):
+                    yield {"text": word, "status": status, "year": 2020}
+        if "FKGAS" in body:
+            yield {"text": "FKGAS", "status": "recalled", "year": 2020}
