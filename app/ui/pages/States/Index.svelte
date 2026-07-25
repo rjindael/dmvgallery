@@ -11,7 +11,7 @@
 <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
     <h1 class="font-plate text-4xl font-semibold text-white uppercase">States</h1>
     <p class="mt-1 max-w-2xl text-zinc-400">
-        {withData.length} of 51 have records on file. The rest either haven't been asked, said no, or only handed over scans we can't read yet.
+        {withData.length} of 51 have records on file. The rest say they don't keep a list, or have never released one anywhere we can get it.
     </p>
 
     <div class="mt-8 max-w-4xl"><TileMap {states} /></div>
