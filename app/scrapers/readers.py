@@ -116,3 +116,36 @@ def column(header, *needles):
             if n.upper() in c:
                 return i
     return None
+
+
+def html_text(data):
+    """Visible text of an html page, one line per block element."""
+    from html.parser import HTMLParser
+
+    class Text(HTMLParser):
+        BLOCK = {"p", "div", "li", "br", "tr", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article"}
+
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.out = []
+            self.skip = 0
+
+        def handle_starttag(self, tag, attrs):
+            if tag in ("script", "style", "noscript"):
+                self.skip += 1
+            elif tag in self.BLOCK:
+                self.out.append("\n")
+
+        def handle_endtag(self, tag):
+            if tag in ("script", "style", "noscript"):
+                self.skip = max(0, self.skip - 1)
+            elif tag in self.BLOCK:
+                self.out.append("\n")
+
+        def handle_data(self, d):
+            if not self.skip:
+                self.out.append(d)
+
+    p = Text()
+    p.feed(decode(data))
+    return [re.sub(r"\s+", " ", line).strip() for line in "".join(p.out).split("\n") if line.strip()]
