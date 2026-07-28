@@ -272,3 +272,23 @@ def test_newer_pdf_layouts():
 
     out = _with_pages(["BIGBUD DRUG REFERENCE\nMEOW ALREADY ISSUED\nTWO WD SEX REFERENCE\n"], catalog.ut_2012)
     assert [p["text"] for p in out] == ["BIGBUD", "TWO WD"]
+
+
+def test_longest_plate_run():
+    from app.scrapers.catalog import longest_plate_run
+    lines = ["Some Headline", "BDSM", "BEANER", "STFU", "TARBABY", "WYTRSH", "FNA", "DZNUTS", "OHSHEET", "More from CBS"]
+    assert longest_plate_run(lines) == lines[1:9]
+    assert longest_plate_run(["Intro", "ABC", "Outro"]) == []
+
+
+def test_nevada_decisions():
+    from app.scrapers.catalog import nv_2024
+    tsv = "88CN888\tHome Means Nevada\tgang - neo nazi\tDENIED\nSS 85\tClassic\tgang\tApprove w/ restriction\nX\tY\tZ\tTIEBREAKER\n"
+    out = list(nv_2024([("x", tsv.encode())]))
+    assert [p["status"] for p in out] == ["denied", "approved", "unknown"]
+    assert out[0]["reviewer_comments"] == "gang - neo nazi"
+
+
+def test_missing_state_explains_why(client):
+    props = client.get("/states/south-carolina", circus=True).json()["props"]
+    assert "doesn't keep records" in props["missing"]
