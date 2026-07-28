@@ -6,7 +6,7 @@
     import YearColumns from "../../components/charts/YearColumns.svelte"
     import Bars from "../../components/charts/Bars.svelte"
 
-    let { state, sources, years = [], reasons = [], stories = [], plates = [] } = $props()
+    let { state, sources, missing = null, years = [], reasons = [], stories = [], plates = [] } = $props()
 </script>
 
 <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
@@ -24,8 +24,10 @@
                     <Link href="/check?state={state.code}" class="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/10">Check a plate</Link>
                 </div>
             {:else}
-                <p class="mt-3 text-lg text-zinc-400">
-                    Nothing on file for {state.name} yet. If you've got a public records response with rejected plates in it,
+                <p class="mt-3 text-lg text-zinc-400">Nothing on file for {state.name}.</p>
+                {#if missing}<p class="mt-2 text-zinc-400">{missing}</p>{/if}
+                <p class="mt-2 text-zinc-400">
+                    If you've got a public records response with rejected plates in it,
                     <a href="https://github.com/rjindael/dmvgallery/issues" class="text-amber-400 hover:underline">send it over</a>.
                 </p>
             {/if}
