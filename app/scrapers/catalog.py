@@ -1551,3 +1551,80 @@ def ri_complaint(files):
                     yield {"text": word, "status": status, "year": 2020}
         if "FKGAS" in body:
             yield {"text": "FKGAS", "status": "recalled", "year": 2020}
+
+
+# states that keep no list (or won't release one) still turn up in the news and
+# in court one plate at a time. Each case below is checked against its source
+# document on every run, and dropped if the document no longer names it.
+CASES = {
+    "AL": [
+        ("S8TAN", "denied", 2020, "https://ffrf.org/uploads/legal/AlabamaDepartmentofRevenueMotorVehicleDivisionAL.pdf"),
+        ("LGBF JB", "recalled", 2022,
+         "https://kutv.com/news/nation-world/alabama-mans-lets-go-brandon-license-plate-recalled-by-state-for-being-objectionable"),
+    ],
+    "DE": [
+        ("FCANCER", "recalled", 2021, "https://www.ded.uscourts.gov/sites/ded/files/opinions/21-1133_0.pdf"),
+    ],
+    "HI": [
+        ("FCKBLM", "recalled", 2021, "https://ag.hawaii.gov/wp-content/uploads/2023/06/Odquina-11-4-22-Order-Denying-MPI-TRO.pdf"),
+        ("FAWKAH", "recalled", 2006, "https://archives.starbulletin.com/2006/08/06/news/kokualine.html"),
+    ],
+    "NM": [
+        ("IB6UB9", "recalled", 2012, "https://www.governmentattic.org/7docs/NM-BannedPlates_2012.pdf"),
+        ("1B6UB9", "recalled", 2012, "https://www.governmentattic.org/7docs/NM-BannedPlates_2012.pdf"),
+        ("WETBACK", "recalled", 2016, "https://kvia.com/?p=166628"),
+    ],
+    "SC": [
+        ("CATKLLR", "denied", 2018, "https://www.live5news.com/story/38074521/live-5-investigates-the-separation-of-church-and-plate/"),
+        ("SYKOMOM", "denied", 2018, "https://www.live5news.com/story/38074521/live-5-investigates-the-separation-of-church-and-plate/"),
+        ("PILLPWR", "denied", 2018, "https://www.live5news.com/story/38074521/live-5-investigates-the-separation-of-church-and-plate/"),
+        ("CHRIST", "banned", 2018, "https://www.live5news.com/story/38074521/live-5-investigates-the-separation-of-church-and-plate/"),
+        ("CHURCH", "banned", 2018, "https://www.live5news.com/story/38074521/live-5-investigates-the-separation-of-church-and-plate/"),
+        ("JESUS", "banned", 2018, "https://www.live5news.com/story/38074521/live-5-investigates-the-separation-of-church-and-plate/"),
+        ("JUDAH", "banned", 2018, "https://www.live5news.com/story/38074521/live-5-investigates-the-separation-of-church-and-plate/"),
+        ("JEHOVAH", "banned", 2018, "https://www.live5news.com/story/38074521/live-5-investigates-the-separation-of-church-and-plate/"),
+    ],
+    "WY": [
+        (word, "banned", 2019, "https://cowboystatedaily.com/2019/06/26/to-vet-wyoming-vanity-plates-wydot-consults-urban-dictionary/")
+        for word in ("LAAME", "RCST", "PERV", "DRUGS", "FDUP", "UPUKE", "0HEL", "5H1T", "BUTTS", "CRAP", "DAMN")
+    ] + [
+        ("GTFO", "denied", 2019, "https://kowb1290.com/urban-dictionary-helps-wydot-filter-out-vanity-plates/"),
+    ],
+}
+
+CASE_TITLES = {
+    "AL": ("Plates the state refused or recalled, 2020–2022", "FFRF legal letter and news coverage"),
+    "DE": ("FCANCER, recalled 2021", "U.S. District Court for the District of Delaware, Overington v. Fisher"),
+    "HI": ("Recalled plates, 2006 & 2021", "Honolulu court order in Odquina v. City & County of Honolulu; Honolulu Star-Bulletin"),
+    "NM": ("Plates revoked as obscene or derogatory, 2012 & 2016",
+           "Appeal letter in MVD's 2012 records release (Government Attic); KVIA"),
+    "SC": ("Denied plates and banned words named by SCDMV, 2018", "Live 5 News (WCSC) investigation"),
+    "WY": ("Words on WYDOT's prohibited list, 2019", "Cowboy State Daily and KOWB, quoting WYDOT's list"),
+}
+
+
+def _source_text(url, data):
+    if data[:5] == b"%PDF-":
+        return " ".join(read_pdf_text(data))
+    return " ".join(html_text(data))
+
+
+def _cases(state):
+    def parse(files):
+        texts = {url: re.sub(r"\s+", " ", _source_text(url, data)).upper() for url, data in files}
+        for plate, status, year, url in CASES[state]:
+            if plate in texts.get(url, ""):
+                yield {"text": plate, "status": status, "year": year, "extra": {"source_url": url}}
+    return parse
+
+
+for _state, _cases_list in CASES.items():
+    _title, _prov = CASE_TITLES[_state]
+    _urls = list(dict.fromkeys(c[3] for c in _cases_list))
+    CATALOG[f"{_state.lower()}-cases"] = Source(
+        slug=f"{_state.lower()}-cases", state=_state, title=_title, urls=_urls, parse=_cases(_state),
+        format="pdf" if all(u.endswith(".pdf") for u in _urls) else "html",
+        provenance=_prov, page_url=_urls[0],
+        description="Individual cases on the record. The state hasn't released a full list.",
+        years=(min(c[2] for c in _cases_list), max(c[2] for c in _cases_list)),
+    )
