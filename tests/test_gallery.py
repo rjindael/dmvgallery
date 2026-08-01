@@ -290,5 +290,12 @@ def test_nevada_decisions():
 
 
 def test_missing_state_explains_why(client):
-    props = client.get("/states/south-carolina", circus=True).json()["props"]
-    assert "doesn't keep records" in props["missing"]
+    props = client.get("/states/west-virginia", circus=True).json()["props"]
+    assert "keeps no list" in props["missing"]
+
+
+def test_cases_only_kept_when_the_source_names_them():
+    from app.scrapers.catalog import CASES, _cases
+    url = CASES["DE"][0][3]
+    assert [p["text"] for p in _cases("DE")([(url, b"<p>the vanity plate 'FCANCER' was recalled</p>")])] == ["FCANCER"]
+    assert list(_cases("DE")([(url, b"<p>nothing here</p>")])) == []
