@@ -4,7 +4,7 @@ Every rejected vanity plate in America we could get our hands on 🚗
 
 The big brother of [ca-dmv-bot](https://github.com/rjindael/ca-dmv-bot). Instead of posting California's rejected plate applications one at a time, DMV Gallery scrapes every public records release we know of, from every state that's handed one over, into one searchable site:
 
-- **Browse & search** ~385k plates from 42 states plus DC, filtered by state, status, year, or what the applicant claimed it meant
+- **Browse & search** ~385k plates from 48 states plus DC, filtered by state, status, year, or what the applicant claimed it meant
 - **Plate pages** with a 3D plate you can spin around, the applicant's explanation and the reviewer's notes (where the state kept them), lookalikes and the same plate in other states
 - **You're the DMV**: read the application, approve or deny it, then find out what California actually did and how everyone else voted
 - **Would my plate get rejected?** Checks your idea against every denied/banned list on file, including 0-for-O style lookalikes and banned words hiding inside it. Renders it in 3D in any state's style, and you can download the picture.
@@ -18,15 +18,18 @@ Built on [Circus](https://github.com/rjindael/circus), with Postgres doing all t
 
 | State | Years | Plates |
 | --- | --- | ---: |
+| Alabama (individual cases) | 2020–2022 | 2 |
 | Alaska | 2016–2017 | 505 |
 | Arizona | 2014–2022 | 61,713 |
 | Arkansas | 2012 | 9,464 |
 | California (with applicant & reviewer notes) | 2013–2017 | 40,636 |
 | Colorado | 2012–2023 | 30,191 |
 | Connecticut | 2021 | 77 |
+| Delaware (individual cases) | 2021 | 1 |
 | District of Columbia | 2012–2025 | 24,100 |
 | Florida | 2018–2022 | 1,389 |
 | Georgia | 2012 | 9,662 |
+| Hawaii (individual cases) | 2006–2021 | 2 |
 | Idaho | 2025 | 52 |
 | Illinois | 2024 | 335 |
 | Indiana | 2022 | 722 |
@@ -45,14 +48,16 @@ Built on [Circus](https://github.com/rjindael/circus), with Postgres doing all t
 | Nevada | 2025 | 980 |
 | New Hampshire | 2024 | 342 |
 | New Jersey | 2013 | 2,127 |
+| New Mexico (individual cases) | 2012–2016 | 3 |
 | New York | 2010–2022 | 12,059 |
 | North Carolina | 2022 | 9,413 |
-| North Dakota | 2010–2012 | 7 |
+| North Dakota (individual cases) | 2010–2012 | 7 |
 | Ohio | 2010–2024 | 3,721 |
 | Oklahoma | 2013 | 997 |
 | Oregon | 2013–2025 | 454 |
 | Pennsylvania | 2025 | 3,778 |
 | Rhode Island | 2020 | 28 |
+| South Carolina (individual cases) | 2018 | 8 |
 | South Dakota | 2023 | 46 |
 | Tennessee | 2025 | 20 |
 | Texas | 2012–2025 | 17,211 |
@@ -61,8 +66,9 @@ Built on [Circus](https://github.com/rjindael/circus), with Postgres doing all t
 | Virginia | 2022 | 5,615 |
 | Washington | 2013–2025 | 112 |
 | Wisconsin | 2013–2022 | 10,721 |
+| Wyoming (individual cases) | 2019 | 12 |
 
-Most of it was pried loose by journalists, local newsrooms and [MuckRock](https://www.muckrock.com) users. Still missing: Alabama, Delaware, Hawaii, Mississippi, New Mexico, South Carolina, West Virginia and Wyoming. Most of those DMVs say they keep no list of rejections at all; the state pages say why for each. Some of the smaller states (Minnesota, Tennessee, Idaho, South Dakota, Rhode Island) only have partial lists, from news coverage or lawsuits. Every source, with links to the original files, is listed on `/sources` and defined in [`app/scrapers/catalog.py`](app/scrapers/catalog.py).
+Most of it was pried loose by journalists, local newsrooms and [MuckRock](https://www.muckrock.com) users. Still missing: Mississippi and West Virginia, where nothing has ever been released or reported. Alabama, Delaware, Hawaii, New Mexico, South Carolina and Wyoming keep no list or won't release one, so those states only have individual cases from court records and news coverage, each checked against its source on every scrape. Minnesota, Tennessee, Idaho, South Dakota and Rhode Island only have partial lists. Every source, with links to the original files, is listed on `/sources` and defined in [`app/scrapers/catalog.py`](app/scrapers/catalog.py).
 
 ### Adding a source
 
