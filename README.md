@@ -203,6 +203,14 @@ def plates_count(args):
     out(Plate.where("state_code", args.state).count())
 ```
 
+### Security defaults
+
+- Models are mass-assignment safe by default: nothing goes through `fill()`/`create()` unless it's in `fillable` (or you loosen `guarded`).
+- `where(column, value)` always means equality, so user input can never turn into an operator.
+- CSRF is checked on every non-GET request outside `session.csrf_except`.
+- `X-Forwarded-For/Proto/Host` are ignored unless the request comes from an address in `TRUSTED_PROXIES` (set this to your reverse proxy).
+- `back()` and validation redirects only follow same-site referers.
+
 ### Testing
 
 ```sh
