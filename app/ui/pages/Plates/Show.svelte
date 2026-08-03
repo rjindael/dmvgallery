@@ -3,10 +3,14 @@
     import Plate3D from "../../components/three/Plate3D.svelte"
     import PlateGrid from "../../components/PlateGrid.svelte"
     import StatusBadge from "../../components/StatusBadge.svelte"
+    import { eraFor, eras } from "../../lib/plate-styles.js"
 
     let { plate, crowd, favorite, similar = [], elsewhere = [] } = $props()
     let user = $derived(page.props.auth?.user)
     let copied = $state(false)
+    let designs = $derived(eras(plate.state_code))
+    let picked = $state(null)
+    let design = $derived(eraFor(plate.state_code, plate.year, picked))
 
     function share() {
         const url = window.location.href
@@ -36,7 +40,17 @@
     </nav>
 
     <div class="mt-4 rounded-2xl border border-white/5 bg-gradient-to-b from-white/[.04] to-transparent">
-        <Plate3D text={plate.text} code={plate.state_code} stamp={plate.status} height="h-72 sm:h-96" />
+        <Plate3D text={plate.text} code={plate.state_code} year={plate.year} era={design} stamp={plate.status} height="h-72 sm:h-96" />
+        {#if designs.length > 1}
+            <div class="flex flex-wrap justify-center gap-2 pb-3" role="group" aria-label="Plate design">
+                {#each designs as d (d.slug)}
+                    <button type="button" onclick={() => (picked = d.slug)} aria-pressed={design === d}
+                        class="rounded-full border px-3 py-1 text-xs transition {design === d ? 'border-amber-300/60 bg-amber-300/10 text-amber-200' : 'border-white/10 text-zinc-400 hover:border-white/25 hover:text-zinc-200'}">
+                        {d.name} <span class="text-zinc-500">{d.from}–{d.to ?? "now"}</span>
+                    </button>
+                {/each}
+            </div>
+        {/if}
         <p class="pb-4 text-center text-xs text-zinc-500">Drag to turn it over. Tilt your phone if you're on one.</p>
     </div>
 
