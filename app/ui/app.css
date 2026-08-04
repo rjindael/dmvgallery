@@ -44,3 +44,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .stamp { animation: none; transform: rotate(-14deg); }
 }
+
+/* plate dies. ca: drawn for ca-dmv-bot by ethel (staralga) */
+@font-face {
+    font-family: "Plate CA";
+    src: url("./assets/fonts/ca-dmv.ttf") format("truetype");
+    font-display: block;
+}
