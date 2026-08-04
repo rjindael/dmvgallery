@@ -56,7 +56,7 @@
                 Application · {info.name}{plate.year ? ` · ${plate.year}` : ""}
             </div>
             <div class="relative mx-auto mt-5 max-w-md">
-                <Plate text={plate.text} code={plate.state_code} />
+                <Plate text={plate.text} code={plate.state_code} year={plate.year} />
                 {#if mode === "reveal"}
                     {@const denied = plate.status === "denied"}
                     <div class="stamp pointer-events-none absolute inset-0 flex items-center justify-center">
