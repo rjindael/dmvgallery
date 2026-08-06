@@ -34,7 +34,7 @@
             if (!alive) return
             plates.slice(0, 16).forEach((p, i) => {
                 const state = { ...stateInfo(page.props.stateMap, p.state_code), code: p.state_code }
-                const mesh = plateMesh(p.text, state, { scale: 2, bump: false, stamp: p.status })
+                const mesh = plateMesh(p.text, state, { scale: 2, bump: false, stamp: p.status, year: p.year })
                 const angle = (i / 16) * Math.PI * 2
                 const radius = 3.5 + (i % 4) * 1.4
                 mesh.position.set(Math.cos(angle) * radius * 1.4, Math.sin(angle) * radius * 0.55, -((i * 7) % 11))
