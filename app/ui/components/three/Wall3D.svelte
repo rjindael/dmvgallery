@@ -87,7 +87,7 @@
                 slot.mesh.userData.dispose()
             }
             const state = { ...stateInfo(page.props.stateMap, p.state_code), code: p.state_code }
-            const mesh = plateMesh(p.text, state, { scale: 1.5, bump: false, stamp: p.status })
+            const mesh = plateMesh(p.text, state, { scale: 1.5, bump: false, stamp: p.status, year: p.year })
             mesh.userData.plate = p
             mesh.position.set(slot.side * (HALF - 0.05), (slot.row - 1) * (PH + 0.45), z)
             mesh.rotation.y = -slot.side * Math.PI / 2

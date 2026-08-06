@@ -7,7 +7,7 @@
         THREE, environment, fontsReady, plateMesh, reducedMotion, setupRenderer, webglAvailable,
     } from "../../lib/three-plate.js"
 
-    let { text, code, stamp = null, height = "h-80" } = $props()
+    let { text, code, year = null, era = null, stamp = null, height = "h-80" } = $props()
 
     let canvas = $state()
     let wrap = $state()
@@ -44,7 +44,7 @@
                 pivot.remove(plate)
                 plate.userData.dispose()
             }
-            plate = plateMesh(text, info, { stamp })
+            plate = plateMesh(text, info, { stamp, year, era })
             pivot.add(plate)
         }
 
@@ -143,7 +143,7 @@
 
     $effect(() => {
         // rebuild the texture when the text or state changes (e.g. the plate checker)
-        text, code, stamp
+        text, code, stamp, year, era
         api?.rebuild()
     })
 
@@ -164,7 +164,7 @@
 <div bind:this={wrap} class="relative w-full {height}">
     {#if fallback}
         <div class="mx-auto flex h-full max-w-md items-center">
-            <Plate {text} {code} {stamp} />
+            <Plate {text} {code} {year} {era} {stamp} />
         </div>
     {:else}
         <canvas bind:this={canvas} class="h-full w-full touch-pan-y {dragging ? 'cursor-grabbing' : 'cursor-grab'}"
