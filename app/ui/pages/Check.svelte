@@ -12,7 +12,8 @@
     let viewer = $state()
     let states = $derived(Object.values(page.props.stateMap))
 
-    let preview = $derived((text || "YOURPL8").toUpperCase().slice(0, 8))
+    let preview = $derived((text || "SAMPLE").toUpperCase().slice(0, 8))
+    const names = codes => codes.map(c => page.props.stateMap[c]?.name ?? c).join(", ")
 
     function submit(e) {
         e?.preventDefault()
@@ -30,79 +31,88 @@
     }
 
     const VERDICTS = {
-        denied: { title: "Rejected before", body: "Somebody already tried this one and a state said no.", tone: "border-red-500/40 bg-red-500/10 text-red-200" },
-        risky: { title: "Risky", body: "Nobody's been turned down for exactly this, but it's close to plates that were.", tone: "border-amber-400/40 bg-amber-400/10 text-amber-200" },
-        clear: { title: "No record of trouble", body: "Nothing on file looks like it. No promises — the reviewers are creative.", tone: "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" },
+        denied: {
+            title: "Previously denied or restricted",
+            body: "This configuration has been denied or placed on a do-not-issue list by at least one state.",
+            tone: "border-denied bg-[#fbeaea]",
+        },
+        risky: {
+            title: "Similar to restricted configurations",
+            body: "No exact match is on file, but similar configurations have been denied or restricted.",
+            tone: "border-recalled bg-[#fdf0e8]",
+        },
+        clear: {
+            title: "No matching records",
+            body: "No denied or restricted records match this configuration. This does not guarantee that an application would be approved.",
+            tone: "border-approved bg-[#eef5e6]",
+        },
     }
 </script>
 
-<div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-    <h1 class="font-plate text-4xl font-semibold text-white uppercase">Would my plate get rejected?</h1>
-    <p class="mt-1 max-w-2xl text-zinc-400">
-        Type what you want on your plate. We'll check it against every denied application and do-not-issue list on file, including the
-        lookalikes (0 for O, 1 for I, and so on) reviewers are trained to catch.
+<div class="page">
+    <h1 class="title">Plate Lookup</h1>
+    <p class="lede">
+        Check a configuration against every denied application and do-not-issue list on file. The lookup also matches common substitutions,
+        such as 0 for O and 1 for I.
     </p>
 
-    <form onsubmit={submit} class="mt-8 flex flex-wrap gap-2">
-        <input bind:value={text} maxlength="8" placeholder="L8R G8R" aria-label="Plate text" autocomplete="off"
-            class="w-full rounded-lg border border-white/10 bg-zinc-900 px-4 py-3 font-plate text-2xl tracking-[.2em] text-white uppercase placeholder:text-zinc-600 focus:border-amber-400/60 focus:outline-none sm:w-80" />
-        <select bind:value={code} class="rounded-lg border border-white/10 bg-zinc-900 px-3 py-3" aria-label="State style">
-            {#each states as s}<option value={s.code}>{s.name}</option>{/each}
-        </select>
-        <button class="rounded-lg bg-amber-400 px-6 py-3 font-semibold text-zinc-900 hover:bg-amber-300">Check</button>
+    <form onsubmit={submit} class="mt-5 grid gap-3 border border-line bg-wash p-4 sm:grid-cols-[16rem_14rem_auto]">
+        <label class="label">
+            Configuration (up to 8 characters)
+            <input bind:value={text} maxlength="8" placeholder="ABC1234" autocomplete="off" class="input w-full font-mono text-lg tracking-[.15em] uppercase" />
+        </label>
+        <label class="label">
+            Plate design
+            <select bind:value={code} class="input w-full">
+                {#each states as s}<option value={s.code}>{s.name}</option>{/each}
+            </select>
+        </label>
+        <div class="flex items-end"><button class="btn btn-primary">Look up</button></div>
     </form>
 
-    <div class="mt-6 rounded-2xl border border-white/5 bg-gradient-to-b from-white/[.04] to-transparent">
-        <Plate3D bind:this={viewer} text={preview} {code} stamp={result && text.toUpperCase() === result.text ? (result.verdict === "denied" ? "denied" : null) : null} height="h-64 sm:h-80" />
-        <div class="flex justify-end px-4 pb-3">
-            <button onclick={download} class="text-sm text-zinc-400 hover:text-white">Download image</button>
+    <section class="box mt-5 bg-wash">
+        <Plate3D bind:this={viewer} text={preview} {code} height="h-56 sm:h-72" />
+        <div class="flex justify-end border-t border-line bg-white px-4 py-2">
+            <button onclick={download} class="text-sm text-link hover:underline">Download image (PNG)</button>
         </div>
-    </div>
+    </section>
 
     {#if result}
         {@const v = VERDICTS[result.verdict]}
-        <div class="mt-8 rounded-xl border p-5 {v.tone}">
-            <div class="font-plate text-2xl font-semibold uppercase">{v.title}</div>
+        <div class="mt-6 border-l-4 px-4 py-3 {v.tone}" role="status">
+            <h2 class="font-medium text-heading">{v.title}</h2>
             <p class="mt-1">{v.body}</p>
-            {#if result.rejected_in.length}
-                <p class="mt-2 text-sm">Turned down or listed in: <b>{result.rejected_in.map(c => page.props.stateMap[c]?.name ?? c).join(", ")}</b></p>
-            {/if}
-            {#if result.approved_in.length}
-                <p class="mt-1 text-sm">Approved after review in: <b>{result.approved_in.map(c => page.props.stateMap[c]?.name ?? c).join(", ")}</b></p>
-            {/if}
-            {#if !result.valid}
-                <p class="mt-2 text-sm opacity-80">Heads up: most states won't let you use some of those characters anyway.</p>
-            {/if}
+            {#if result.rejected_in.length}<p class="mt-2 text-sm">Denied or restricted in: {names(result.rejected_in)}.</p>{/if}
+            {#if result.approved_in.length}<p class="mt-1 text-sm">Approved after review in: {names(result.approved_in)}.</p>{/if}
+            {#if !result.valid}<p class="mt-2 text-sm">Note: most states do not permit some of the characters entered.</p>{/if}
         </div>
 
         {#if result.exact.length}
-            <section class="mt-10">
-                <h2 class="mb-4 font-plate text-2xl font-semibold text-white uppercase">Exact matches</h2>
+            <section class="mt-8">
+                <h2 class="h2">Exact Matches</h2>
                 <PlateGrid plates={result.exact} />
             </section>
         {/if}
         {#if result.lookalike.length}
-            <section class="mt-10">
-                <h2 class="mb-4 font-plate text-2xl font-semibold text-white uppercase">Lookalikes</h2>
+            <section class="mt-8">
+                <h2 class="h2">Matches After Character Substitution</h2>
                 <PlateGrid plates={result.lookalike} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" />
             </section>
         {/if}
         {#if result.contains.length}
-            <section class="mt-10">
-                <h2 class="mb-2 font-plate text-2xl font-semibold text-white uppercase">Hiding inside</h2>
-                <p class="mb-4 text-zinc-400">Your plate contains these, and each one has been rejected on its own somewhere.</p>
-                <div class="flex flex-wrap gap-2">
+            <section class="mt-8">
+                <h2 class="h2">Restricted Strings Contained in This Configuration</h2>
+                <p class="-mt-1 mb-3 text-sm text-muted">Each of these has been denied or restricted on its own.</p>
+                <ul class="flex flex-wrap gap-x-5 gap-y-1">
                     {#each result.contains as c}
-                        <Link href="/plates/{c.id}" class="rounded-md border border-white/10 px-3 py-1.5 font-plate tracking-wider hover:border-amber-400/50">
-                            {c.text} <span class="text-xs text-zinc-500">{c.state_code}</span>
-                        </Link>
+                        <li><Link href="/plates/{c.id}" class="link font-mono">{c.text}</Link> <span class="text-sm text-muted">({c.state_code})</span></li>
                     {/each}
-                </div>
+                </ul>
             </section>
         {/if}
         {#if result.similar.length}
-            <section class="mt-10">
-                <h2 class="mb-4 font-plate text-2xl font-semibold text-white uppercase">Similar plates</h2>
+            <section class="mt-8">
+                <h2 class="h2">Similar Configurations</h2>
                 <PlateGrid plates={result.similar} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" />
             </section>
         {/if}
