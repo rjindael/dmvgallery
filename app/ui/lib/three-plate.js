@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
-import { drawPlate, fontsReady, H, shade, W } from "./plate.js"
+import { drawPlate, eraFor, fontsReady, H, shade, W } from "./plate.js"
 
 // world units: a plate is 3 x 1.5
 export const PW = 3
@@ -41,13 +41,13 @@ function geometries() {
     return { body: bodyGeometry, face: faceGeometry }
 }
 
-export function plateTextures(text, state, { scale = 4, stamp = null, bump = true } = {}) {
-    const color = new THREE.CanvasTexture(drawPlate(document.createElement("canvas"), text, state, { scale, stamp }))
+export function plateTextures(text, state, { scale = 4, stamp = null, bump = true, year = null, era = null } = {}) {
+    const color = new THREE.CanvasTexture(drawPlate(document.createElement("canvas"), text, state, { scale, stamp, year, era }))
     color.colorSpace = THREE.SRGBColorSpace
     color.anisotropy = 4
     let bumpMap = null
     if (bump) {
-        bumpMap = new THREE.CanvasTexture(drawPlate(document.createElement("canvas"), text, state, { scale, mode: "bump" }))
+        bumpMap = new THREE.CanvasTexture(drawPlate(document.createElement("canvas"), text, state, { scale, mode: "bump", year, era }))
     }
     return { color, bump: bumpMap }
 }
@@ -56,8 +56,9 @@ export function plateTextures(text, state, { scale = 4, stamp = null, bump = tru
 export function plateMesh(text, state, opts = {}) {
     const g = geometries()
     const { color, bump } = plateTextures(text, state, opts)
+    const design = opts.era && typeof opts.era === "object" ? opts.era : eraFor(state.code, opts.year, opts.era)
     const edge = new THREE.MeshStandardMaterial({
-        color: shade(state.style?.bg || "#dddddd", -0.15),
+        color: design?.edge || shade(state.style?.bg || "#dddddd", -0.15),
         metalness: 0.85,
         roughness: 0.35,
     })

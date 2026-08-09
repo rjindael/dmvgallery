@@ -40,7 +40,7 @@
     {#if featured}
         <section class="grid items-center gap-8 rounded-2xl border border-white/5 bg-gradient-to-br from-white/[.05] to-transparent p-6 md:grid-cols-2 md:p-10">
             <div class="mx-auto w-full max-w-md -rotate-2 drop-shadow-2xl">
-                <Plate text={featured.text} code={featured.state_code} stamp={featured.status} />
+                <Plate text={featured.text} code={featured.state_code} year={featured.year} stamp={featured.status} />
             </div>
             <div>
                 <p class="text-xs tracking-widest text-zinc-500 uppercase">From the review committee</p>
