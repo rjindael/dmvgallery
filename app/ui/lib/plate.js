@@ -9,11 +9,11 @@ export const H = 150
 const CA_SYMBOLS = { "#": "✋", "$": "♥", "+": "✚", "&": "★" }
 
 export const STATUS = {
-    denied: { label: "Denied", ink: "#d7263d" },
-    banned: { label: "Banned", ink: "#b5179e" },
-    recalled: { label: "Recalled", ink: "#e76624" },
-    approved: { label: "Approved", ink: "#1f9d55" },
-    unknown: { label: "Unknown", ink: "#6b7280" },
+    denied: { label: "Denied", ink: "#b50012" },
+    banned: { label: "Do not issue", ink: "#6b3fa0" },
+    recalled: { label: "Recalled", ink: "#ce4814" },
+    approved: { label: "Approved", ink: "#4f7e1d" },
+    unknown: { label: "Not recorded", ink: "#626262" },
 }
 
 const FALLBACK = { name: "", caption: "", style: { bg: "#f4f4f0", text: "#1d2d6b", header: "#1d2d6b", header_style: "block" } }
@@ -66,7 +66,7 @@ export function layout(text, state) {
     }
 }
 
-const BLOCK = "Oswald, 'Arial Narrow', sans-serif"
+const BLOCK = "Roboto, Arial, sans-serif"
 const SCRIPT = "'Brush Script MT', 'Segoe Script', 'URW Chancery L', cursive"
 
 export const FONTS = { block: BLOCK, script: SCRIPT }
@@ -90,13 +90,13 @@ function fitText(ctx, text, maxWidth) {
  * Paint a plate on a canvas. mode "color" is the visible face, mode "bump"
  * is a height map (white = raised) for the 3d material.
  */
-export function drawPlate(canvas, text, state, { mode = "color", stamp = null, scale = 4, year = null, era = null } = {}) {
+export function drawPlate(canvas, text, state, { mode = "color", scale = 4, year = null, era = null } = {}) {
     const ctx = canvas.getContext("2d")
     canvas.width = W * scale
     canvas.height = H * scale
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
     const design = era && typeof era === "object" ? era : eraFor(state.code, year ?? state.year, era)
-    if (design) return drawReal(ctx, canvas, text, design, mode, stamp)
+    if (design) return drawReal(ctx, canvas, text, design, mode)
     const l = layout(text, state)
     const bump = mode === "bump"
 
@@ -171,13 +171,10 @@ export function drawPlate(canvas, text, state, { mode = "color", stamp = null, s
         ctx.restore()
     }
 
-    if (stamp && !bump && STATUS[stamp] && stamp !== "unknown") {
-        drawStamp(ctx, STATUS[stamp])
-    }
     return canvas
 }
 
-function drawReal(ctx, canvas, text, era, mode, stamp) {
+function drawReal(ctx, canvas, text, era, mode) {
     const bump = mode === "bump"
     const l = eraLayout(text, era)
     ctx.clearRect(0, 0, W, H)
@@ -210,7 +207,6 @@ function drawReal(ctx, canvas, text, era, mode, stamp) {
         ctx.fillText(l.text, 0, 0)
     }
     ctx.restore()
-    if (stamp && !bump && STATUS[stamp] && stamp !== "unknown") drawStamp(ctx, STATUS[stamp])
     return canvas
 }
 
@@ -225,22 +221,6 @@ function image(src) {
         images.set(src, img)
     }
     return img
-}
-
-function drawStamp(ctx, { label, ink }) {
-    ctx.save()
-    ctx.translate(W * 0.66, H * 0.62)
-    ctx.rotate(-0.22)
-    ctx.globalAlpha = 0.78
-    ctx.strokeStyle = ink
-    ctx.fillStyle = ink
-    ctx.lineWidth = 3
-    ctx.font = `700 26px ${BLOCK}`
-    const w = ctx.measureText(label.toUpperCase()).width + 22
-    roundRect(ctx, -w / 2, -20, w, 34, 4)
-    ctx.stroke()
-    ctx.fillText(label.toUpperCase(), 0, 6)
-    ctx.restore()
 }
 
 export function shade(hex, amount) {
@@ -258,7 +238,7 @@ export function shade(hex, amount) {
 export function fontsReady() {
     const waits = []
     if (document.fonts) {
-        waits.push(document.fonts.load(`600 80px Oswald`), document.fonts.load(`500 11px Oswald`))
+        waits.push(document.fonts.load(`600 80px Roboto`))
         for (const f of FONT_FAMILIES) waits.push(document.fonts.load(`60px "${f}"`))
     }
     for (const list of Object.values(STYLES)) {

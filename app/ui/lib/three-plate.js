@@ -41,8 +41,8 @@ function geometries() {
     return { body: bodyGeometry, face: faceGeometry }
 }
 
-export function plateTextures(text, state, { scale = 4, stamp = null, bump = true, year = null, era = null } = {}) {
-    const color = new THREE.CanvasTexture(drawPlate(document.createElement("canvas"), text, state, { scale, stamp, year, era }))
+export function plateTextures(text, state, { scale = 4, bump = true, year = null, era = null } = {}) {
+    const color = new THREE.CanvasTexture(drawPlate(document.createElement("canvas"), text, state, { scale, year, era }))
     color.colorSpace = THREE.SRGBColorSpace
     color.anisotropy = 4
     let bumpMap = null
