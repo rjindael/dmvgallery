@@ -1,12 +1,11 @@
 <script>
     import { Link } from "circus"
-    import Plate from "../components/Plate.svelte"
 
     let { status, message } = $props()
 </script>
 
-<div class="mx-auto max-w-md px-4 py-24 text-center">
-    <div class="-rotate-3"><Plate text={`ERR ${status}`} code="CA" stamp="denied" /></div>
-    <p class="mt-8 text-lg text-zinc-300">{status === 404 ? "This plate was never issued." : message}</p>
-    <Link href="/" class="mt-6 inline-block text-amber-400 hover:underline">Back to the lobby</Link>
+<div class="page max-w-2xl">
+    <h1 class="title">{status === 404 ? "Page not found" : `Error ${status}`}</h1>
+    <p class="mt-2">{status === 404 ? "The page or record you requested does not exist." : message}</p>
+    <p class="mt-4"><Link href="/" class="link">Return to the home page</Link> or <Link href="/plates" class="link">search records</Link>.</p>
 </div>

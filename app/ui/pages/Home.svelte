@@ -1,107 +1,117 @@
 <script>
-    import { Link } from "circus"
-    import Hero3D from "../components/three/Hero3D.svelte"
+    import { Link, page, router } from "circus"
     import Plate from "../components/Plate.svelte"
     import PlateGrid from "../components/PlateGrid.svelte"
     import TileMap from "../components/TileMap.svelte"
     import StatTile from "../components/StatTile.svelte"
+    import StatusBadge from "../components/StatusBadge.svelte"
+    import { stateInfo } from "../lib/plate.js"
 
     let { overview, states, featured, fresh = [], stories = [], patterns = [] } = $props()
+
+    let q = $state("")
+    let code = $state("")
+    let withData = $derived(states.filter(s => s.plates > 0))
+    let featuredState = $derived(featured ? stateInfo(page.props.stateMap, featured.state_code) : null)
+
+    function search(e) {
+        e.preventDefault()
+        router.get("/plates", { q: q.trim(), state: code })
+    }
 </script>
 
-<section class="relative isolate overflow-hidden border-b border-white/5">
-    <div class="absolute inset-0 -z-10 opacity-70"><Hero3D plates={fresh} /></div>
-    <div class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-asphalt/40 via-asphalt/70 to-asphalt"></div>
-    <div class="pointer-events-none mx-auto max-w-7xl px-4 pt-24 pb-20 sm:px-6 sm:pt-32">
-        <p class="font-plate text-sm tracking-[.3em] text-amber-400 uppercase">Now serving: every state</p>
-        <h1 class="mt-3 max-w-3xl font-plate text-5xl leading-[1.05] font-semibold text-white uppercase sm:text-7xl">
-            The plates the DMV said no to.
-        </h1>
-        <p class="mt-6 max-w-xl text-lg text-zinc-300">
-            {overview.plates.toLocaleString()} personalized plates from {overview.states} states, pulled out of public records
-            requests. What people asked for, what they swore it meant, and what the reviewer thought.
-        </p>
-        <div class="pointer-events-auto mt-8 flex flex-wrap gap-3">
-            <Link href="/play" class="rounded-lg bg-amber-400 px-5 py-2.5 font-semibold text-zinc-900 hover:bg-amber-300">You be the DMV →</Link>
-            <Link href="/plates" class="rounded-lg border border-white/15 px-5 py-2.5 font-medium text-white hover:bg-white/10">Browse plates</Link>
-            <Link href="/check" class="rounded-lg border border-white/15 px-5 py-2.5 font-medium text-white hover:bg-white/10">Would mine get rejected?</Link>
-        </div>
-    </div>
-</section>
+<div class="page">
+    <h1 class="title">Personalized License Plate Records</h1>
+    <p class="lede">
+        A searchable archive of {overview.plates.toLocaleString()} personalized license plate applications and restricted configurations
+        released by {overview.states} state motor vehicle agencies in response to public records requests.
+    </p>
 
-<div class="mx-auto max-w-7xl space-y-20 px-4 py-14 sm:px-6">
-    <section class="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatTile label="Plates on file" value={overview.plates} />
+    <form onsubmit={search} class="mt-6 grid gap-3 sm:grid-cols-[1fr_14rem_auto]" role="search">
+        <label class="label">
+            Plate text, applicant statement or reviewer comment
+            <input bind:value={q} type="search" class="input w-full" placeholder="e.g. L8R G8R" />
+        </label>
+        <label class="label">
+            State
+            <select bind:value={code} class="input w-full">
+                <option value="">All states</option>
+                {#each withData as s}<option value={s.code}>{s.name}</option>{/each}
+            </select>
+        </label>
+        <div class="flex items-end"><button class="btn btn-primary w-full sm:w-auto">Search records</button></div>
+    </form>
+
+    <section class="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Totals">
+        <StatTile label="Records on file" value={overview.plates} />
         <StatTile label="Denied applications" value={overview.denied} />
-        <StatTile label="On do-not-issue lists" value={overview.banned} />
-        <StatTile label="With the full story" value={overview.stories} sub="applicant meaning or reviewer notes" />
+        <StatTile label="Do-not-issue entries" value={overview.banned} />
+        <StatTile label="Records with applicant or reviewer statements" value={overview.stories} />
     </section>
 
-    {#if featured}
-        <section class="grid items-center gap-8 rounded-2xl border border-white/5 bg-gradient-to-br from-white/[.05] to-transparent p-6 md:grid-cols-2 md:p-10">
-            <div class="mx-auto w-full max-w-md -rotate-2 drop-shadow-2xl">
-                <Plate text={featured.text} code={featured.state_code} year={featured.year} stamp={featured.status} />
-            </div>
-            <div>
-                <p class="text-xs tracking-widest text-zinc-500 uppercase">From the review committee</p>
-                {#if featured.customer_meaning}
-                    <blockquote class="mt-3 text-xl text-zinc-100">
-                        <span class="text-zinc-500">The applicant:</span> “{featured.customer_meaning}”
-                    </blockquote>
-                {/if}
-                {#if featured.reviewer_comments}
-                    <blockquote class="mt-3 text-xl text-zinc-100">
-                        <span class="text-zinc-500">The DMV:</span> “{featured.reviewer_comments}”
-                    </blockquote>
-                {/if}
-                <Link href="/plates/{featured.id}" class="mt-6 inline-block text-amber-400 hover:underline">See the whole file →</Link>
-            </div>
+    <div class="mt-8 grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <section class="panel">
+            <div class="panel-head"><span>Records by State</span><Link href="/states">All states</Link></div>
+            <div class="panel-body"><TileMap {states} /></div>
         </section>
-    {/if}
 
-    <section>
-        <div class="mb-6 flex items-end justify-between gap-4">
-            <div>
-                <h2 class="font-plate text-3xl font-semibold text-white uppercase">Across the country</h2>
-                <p class="mt-1 text-zinc-400">States with records we've gotten our hands on. Grey ones haven't released anything usable yet.</p>
-            </div>
-            <Link href="/states" class="shrink-0 text-sm text-amber-400 hover:underline">All states →</Link>
-        </div>
-        <TileMap {states} />
-    </section>
+        {#if featured}
+            <section class="panel">
+                <div class="panel-head"><span>Featured Record</span><Link href="/plates/{featured.id}">Full record</Link></div>
+                <div class="panel-body">
+                    <div class="mx-auto max-w-xs"><Plate text={featured.text} code={featured.state_code} year={featured.year} /></div>
+                    <table class="record mt-4">
+                        <tbody>
+                            <tr><th scope="row">Plate</th><td class="font-mono font-medium">{featured.text}</td></tr>
+                            <tr><th scope="row">State</th><td>{featuredState.name}{featured.year ? `, ${featured.year}` : ""}</td></tr>
+                            <tr><th scope="row">Status</th><td><StatusBadge status={featured.status} /></td></tr>
+                            {#if featured.customer_meaning}<tr><th scope="row">Applicant statement</th><td>{featured.customer_meaning}</td></tr>{/if}
+                            {#if featured.reviewer_comments}<tr><th scope="row">Reviewer comment</th><td>{featured.reviewer_comments}</td></tr>{/if}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {/if}
+    </div>
 
     {#if stories.length}
-        <section>
-            <div class="mb-6 flex items-end justify-between gap-4">
-                <h2 class="font-plate text-3xl font-semibold text-white uppercase">In their own words</h2>
-                <Link href="/plates?story=1" class="shrink-0 text-sm text-amber-400 hover:underline">More stories →</Link>
+        <section class="mt-10">
+            <div class="flex items-baseline justify-between gap-4">
+                <h2 class="h2">Applications with Statements on File</h2>
+                <Link href="/plates?story=1" class="link text-sm">View all</Link>
             </div>
             <PlateGrid plates={stories} cols="sm:grid-cols-2 lg:grid-cols-3" />
         </section>
     {/if}
 
     {#if patterns.length}
-        <section>
-            <h2 class="font-plate text-3xl font-semibold text-white uppercase">Repeat offenders</h2>
-            <p class="mt-1 text-zinc-400">Strings that keep turning up in rejected plates.</p>
-            <div class="mt-6 flex flex-wrap gap-2">
-                {#each patterns as p}
-                    <Link href="/plates?q={encodeURIComponent(p.pat)}" class="rounded-lg border border-white/10 bg-white/[.03] px-3 py-2 hover:border-amber-400/50">
-                        <span class="font-plate text-lg tracking-wider text-white">{p.pat}</span>
-                        <span class="ml-2 text-xs text-zinc-500">{p.plates.toLocaleString()} plates · {p.states} states</span>
-                    </Link>
-                {/each}
+        <section class="mt-10">
+            <h2 class="h2">Frequently Restricted Character Strings</h2>
+            <p class="-mt-1 mb-3 text-sm text-muted">Strings that appear most often in denied applications and do-not-issue lists.</p>
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead><tr><th>String</th><th class="text-right">Records</th><th class="text-right">States</th></tr></thead>
+                    <tbody>
+                        {#each patterns as p}
+                            <tr>
+                                <td><Link href="/plates?q={encodeURIComponent(p.pat)}" class="link font-mono font-medium">{p.pat}</Link></td>
+                                <td class="text-right">{p.plates.toLocaleString()}</td>
+                                <td class="text-right">{p.states}</td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
             </div>
         </section>
     {/if}
 
     {#if fresh.length}
-        <section>
-            <div class="mb-6 flex items-end justify-between gap-4">
-                <h2 class="font-plate text-3xl font-semibold text-white uppercase">Pulled at random</h2>
-                <Link href="/wall" class="shrink-0 text-sm text-amber-400 hover:underline">Walk the wall in 3D →</Link>
+        <section class="mt-10">
+            <div class="flex items-baseline justify-between gap-4">
+                <h2 class="h2">Random Selection</h2>
+                <Link href="/wall" class="link text-sm">Open the 3D gallery</Link>
             </div>
-            <PlateGrid plates={fresh.slice(0, 12)} story={false} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" />
+            <PlateGrid plates={fresh.slice(0, 8)} story={false} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" />
         </section>
     {/if}
 </div>
