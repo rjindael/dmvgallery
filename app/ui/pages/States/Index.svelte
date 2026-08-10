@@ -1,42 +1,63 @@
 <script>
     import { Link } from "circus"
     import TileMap from "../../components/TileMap.svelte"
-    import Plate from "../../components/Plate.svelte"
 
     let { states } = $props()
-    let withData = $derived(states.filter(s => s.plates > 0).sort((a, b) => b.plates - a.plates))
+    let withData = $derived(states.filter(s => s.plates > 0).sort((a, b) => a.name.localeCompare(b.name)))
     let without = $derived(states.filter(s => !s.plates))
+    const n = v => (v ? v.toLocaleString() : "—")
 </script>
 
-<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-    <h1 class="font-plate text-4xl font-semibold text-white uppercase">States</h1>
-    <p class="mt-1 max-w-2xl text-zinc-400">
-        {withData.length} of 51 have records on file. The rest say they don't keep a list, or have never released one anywhere we can get it.
+<div class="page">
+    <h1 class="title">States</h1>
+    <p class="lede">
+        Records are on file for {withData.length} of 51 jurisdictions (50 states and the District of Columbia).
+        {#if without.length}No usable records have been released by {without.map(s => s.name).join(" or ")}.{/if}
     </p>
 
-    <div class="mt-8 max-w-4xl"><TileMap {states} /></div>
+    <section class="panel mt-6 max-w-4xl">
+        <div class="panel-head">Records by State</div>
+        <div class="panel-body"><TileMap {states} /></div>
+    </section>
 
-    <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {#each withData as s (s.code)}
-            <Link href="/states/{s.slug}" class="group rounded-xl border border-white/5 bg-white/[.03] p-4 transition hover:border-white/15">
-                <div class="transition group-hover:-rotate-1"><Plate text={Intl.NumberFormat("en", { notation: "compact" }).format(s.plates)} code={s.code} /></div>
-                <div class="mt-3 flex items-baseline justify-between">
-                    <span class="font-medium text-zinc-100">{s.name}</span>
-                    <span class="font-mono text-sm tabular-nums text-zinc-400">{s.plates.toLocaleString()}</span>
-                </div>
-                <div class="mt-1 text-xs text-zinc-500">
-                    {[s.denied && `${s.denied.toLocaleString()} denied`, s.banned && `${s.banned.toLocaleString()} banned`, s.approved && `${s.approved.toLocaleString()} approved`, s.recalled && `${s.recalled} recalled`].filter(Boolean).join(" · ")}
-                </div>
-            </Link>
-        {/each}
-    </div>
+    <section class="mt-8">
+        <h2 class="h2">Summary by State</h2>
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>State</th>
+                        <th>Years</th>
+                        <th class="text-right">Records</th>
+                        <th class="text-right">Denied</th>
+                        <th class="text-right">Do not issue</th>
+                        <th class="text-right">Approved</th>
+                        <th class="text-right">Recalled</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {#each withData as s (s.code)}
+                        <tr>
+                            <td><Link href="/states/{s.slug}" class="link">{s.name}</Link></td>
+                            <td>{s.first_year ? `${s.first_year}${s.last_year !== s.first_year ? `–${s.last_year}` : ""}` : "—"}</td>
+                            <td class="text-right font-medium">{n(s.plates)}</td>
+                            <td class="text-right">{n(s.denied)}</td>
+                            <td class="text-right">{n(s.banned)}</td>
+                            <td class="text-right">{n(s.approved)}</td>
+                            <td class="text-right">{n(s.recalled)}</td>
+                        </tr>
+                    {/each}
+                </tbody>
+            </table>
+        </div>
+    </section>
 
     {#if without.length}
-        <h2 class="mt-16 font-plate text-2xl font-semibold text-white uppercase">Still waiting on</h2>
-        <div class="mt-4 flex flex-wrap gap-2">
-            {#each without as s}
-                <Link href="/states/{s.slug}" class="rounded-md border border-white/10 px-3 py-1.5 text-sm text-zinc-400 hover:text-white">{s.name}</Link>
-            {/each}
-        </div>
+        <section class="mt-8">
+            <h2 class="h2">No Records Available</h2>
+            <ul class="flex flex-wrap gap-x-6 gap-y-1">
+                {#each without as s}<li><Link href="/states/{s.slug}" class="link">{s.name}</Link></li>{/each}
+            </ul>
+        </section>
     {/if}
 </div>
