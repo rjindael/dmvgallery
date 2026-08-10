@@ -1,89 +1,106 @@
 <script>
-    import { Link } from "circus"
-    import Plate3D from "../../components/three/Plate3D.svelte"
+    import { Link, page } from "circus"
+    import Plate from "../../components/Plate.svelte"
     import PlateGrid from "../../components/PlateGrid.svelte"
     import StatTile from "../../components/StatTile.svelte"
     import YearColumns from "../../components/charts/YearColumns.svelte"
     import Bars from "../../components/charts/Bars.svelte"
+    import { eras } from "../../lib/plate-styles.js"
 
     let { state, sources, missing = null, years = [], reasons = [], stories = [], plates = [] } = $props()
+    let agency = $derived(page.props.stateMap[state.code]?.agency)
+    let designs = $derived(eras(state.code))
 </script>
 
-<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-    <nav class="text-sm text-zinc-500"><Link href="/states" class="hover:text-zinc-300">States</Link> / <span class="text-zinc-300">{state.name}</span></nav>
+<div class="page">
+    <nav class="crumbs" aria-label="Breadcrumb"><Link href="/states">States</Link> › <span>{state.name}</span></nav>
 
-    <div class="mt-4 grid items-center gap-8 lg:grid-cols-2">
+    <div class="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
         <div>
-            <h1 class="font-plate text-5xl font-semibold text-white uppercase">{state.name}</h1>
+            <h1 class="title">{state.name}</h1>
+            {#if agency}<p class="text-muted">Issuing agency: {agency}</p>{/if}
             {#if state.plates}
-                <p class="mt-3 text-lg text-zinc-300">
-                    {state.plates.toLocaleString()} plates on file{state.first_year ? `, ${state.first_year}${state.last_year !== state.first_year ? `–${state.last_year}` : ""}` : ""}.
+                <p class="mt-3">
+                    {state.plates.toLocaleString()} records on file{state.first_year ? `, covering ${state.first_year}${state.last_year !== state.first_year ? ` to ${state.last_year}` : ""}` : ""}.
                 </p>
-                <div class="mt-6 flex gap-3">
-                    <Link href="/plates?state={state.code}" class="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-zinc-900 hover:bg-amber-300">Browse {state.code} plates</Link>
-                    <Link href="/check?state={state.code}" class="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/10">Check a plate</Link>
+                <div class="mt-4 flex flex-wrap gap-2">
+                    <Link href="/plates?state={state.code}" class="btn btn-primary">Search {state.name} records</Link>
+                    <Link href="/check?state={state.code}" class="btn">Plate lookup</Link>
                 </div>
             {:else}
-                <p class="mt-3 text-lg text-zinc-400">Nothing on file for {state.name}.</p>
-                {#if missing}<p class="mt-2 text-zinc-400">{missing}</p>{/if}
-                <p class="mt-2 text-zinc-400">
-                    If you've got a public records response with rejected plates in it,
-                    <a href="https://github.com/rjindael/dmvgallery/issues" class="text-amber-400 hover:underline">send it over</a>.
+                <p class="mt-3">No records are on file for {state.name}.</p>
+                {#if missing}<p class="mt-2 text-muted">{missing}</p>{/if}
+                <p class="mt-2 text-muted">
+                    Public records responses that include denied or restricted plates can be submitted through the
+                    <a href="https://github.com/rjindael/dmvgallery/issues" class="link">project's issue tracker</a>.
                 </p>
             {/if}
         </div>
-        <Plate3D text={plates[0]?.text ?? state.code} code={state.code} stamp={plates[0]?.status} height="h-64" />
+        {#if designs.length}
+            <figure>
+                <Plate text={plates[0]?.text ?? state.code} code={state.code} year={plates[0]?.year} />
+                <figcaption class="mt-1 text-center text-xs text-muted">{designs.map(d => `${d.name}, ${d.from}–${d.to ?? "present"}`).join("; ")}</figcaption>
+            </figure>
+        {/if}
     </div>
 
     {#if state.plates}
-        <section class="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <section class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Totals">
             <StatTile label="Denied" value={state.denied} />
-            <StatTile label="Banned" value={state.banned} />
+            <StatTile label="Do not issue" value={state.banned} />
             <StatTile label="Approved after review" value={state.approved} />
             <StatTile label="Recalled" value={state.recalled} />
         </section>
 
-        <div class="mt-12 grid gap-10 lg:grid-cols-2">
+        <div class="mt-8 grid gap-6 lg:grid-cols-2">
             {#if years.length > 1}
-                <section>
-                    <h2 class="mb-4 font-plate text-xl font-semibold text-white uppercase">By year</h2>
-                    <YearColumns {years} />
+                <section class="panel">
+                    <div class="panel-head">Records by Year</div>
+                    <div class="panel-body"><YearColumns {years} /></div>
                 </section>
             {/if}
             {#if reasons.length}
-                <section>
-                    <h2 class="mb-4 font-plate text-xl font-semibold text-white uppercase">Reasons given</h2>
-                    <Bars rows={reasons.map(r => ({ label: r.reason, value: r.plates, href: `/plates?state=${state.code}&q=${encodeURIComponent(r.reason)}` }))} />
+                <section class="panel">
+                    <div class="panel-head">Reasons Given</div>
+                    <div class="panel-body">
+                        <Bars rows={reasons.map(r => ({ label: r.reason, value: r.plates, href: `/plates?state=${state.code}&q=${encodeURIComponent(r.reason)}` }))} />
+                    </div>
                 </section>
             {/if}
         </div>
 
         {#if stories.length}
-            <section class="mt-14">
-                <h2 class="mb-5 font-plate text-2xl font-semibold text-white uppercase">With the paperwork</h2>
+            <section class="mt-10">
+                <h2 class="h2">Records With Statements on File</h2>
                 <PlateGrid plates={stories} cols="sm:grid-cols-2 lg:grid-cols-3" />
             </section>
         {/if}
 
-        <section class="mt-14">
-            <h2 class="mb-5 font-plate text-2xl font-semibold text-white uppercase">A handful from the pile</h2>
-            <PlateGrid {plates} story={false} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" />
+        <section class="mt-10">
+            <div class="flex items-baseline justify-between gap-4">
+                <h2 class="h2">Sample Records</h2>
+                <Link href="/plates?state={state.code}" class="link text-sm">All {state.name} records</Link>
+            </div>
+            <PlateGrid {plates} story={false} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" />
         </section>
     {/if}
 
     {#if sources.length}
-        <section class="mt-14">
-            <h2 class="mb-4 font-plate text-2xl font-semibold text-white uppercase">Records</h2>
-            <div class="divide-y divide-white/5 rounded-xl border border-white/5">
-                {#each sources as s}
-                    <div class="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
-                        <div>
-                            <div class="text-zinc-100">{s.title}</div>
-                            <div class="text-sm text-zinc-500">{s.provenance}</div>
-                        </div>
-                        <div class="text-sm text-zinc-400">{s.rows_count.toLocaleString()} plates</div>
-                    </div>
-                {/each}
+        <section class="mt-10">
+            <h2 class="h2">Sources</h2>
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead><tr><th>Release</th><th>Obtained by</th><th class="text-right">Records</th></tr></thead>
+                    <tbody>
+                        {#each sources as s}
+                            <tr>
+                                <td><Link href="/sources#{s.slug}" class="link">{s.title}</Link></td>
+                                <td class="text-muted">{s.provenance}</td>
+                                <td class="text-right">{s.rows_count.toLocaleString()}</td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
             </div>
         </section>
     {/if}
