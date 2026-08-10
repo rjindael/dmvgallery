@@ -1,8 +1,8 @@
 <script>
     import { page } from "circus"
-    import { eraFor, eraLayout, FONTS, H, layout, shade, STATUS, stateInfo, W } from "../lib/plate.js"
+    import { eraFor, eraLayout, FONTS, H, layout, shade, stateInfo, W } from "../lib/plate.js"
 
-    let { text, code, year = null, era = null, stamp = null, class: klass = "", title = null } = $props()
+    let { text, code, year = null, era = null, class: klass = "", title = null } = $props()
 
     let design = $derived(era && typeof era === "object" ? era : eraFor(code, year, era))
     let real = $derived(design ? eraLayout(text, design) : null)
@@ -10,7 +10,6 @@
     let info = $derived({ ...stateInfo(page.props.stateMap, code), code })
     let l = $derived(layout(text, info))
     let s = $derived(l.style)
-    let mark = $derived(stamp && STATUS[stamp] && stamp !== "unknown" ? STATUS[stamp] : null)
     let id = $props.id()
 </script>
 
@@ -56,13 +55,4 @@
         {/if}
     {/if}
 
-    {#if mark}
-        <g transform="translate({W * 0.66} {H * 0.62}) rotate(-12.6)" opacity=".8" class="mix-blend-multiply">
-            <rect x={-(mark.label.length * 8.5 + 22) / 2} y="-20" width={mark.label.length * 8.5 + 22} height="34" rx="4"
-                fill="none" stroke={mark.ink} stroke-width="3" />
-            <text x="0" y="6" text-anchor="middle" fill={mark.ink} font-family={FONTS.block} font-weight="700" font-size="26">
-                {mark.label.toUpperCase()}
-            </text>
-        </g>
-    {/if}
 </svg>

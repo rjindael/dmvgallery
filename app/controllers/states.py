@@ -29,5 +29,5 @@ class StateController:
             # a shuffle over one state's rows is cheap enough
             "plates": lambda: cards(Plate.in_state(state.code).in_random_order().limit(24).get()),
         }, title=state.name, head={
-            "description": f"{state.plates_count:,} personalized plates from {state.name} public records.",
+            "description": f"{state.plates_count:,} personalized plate records released by {state.name}.",
         })

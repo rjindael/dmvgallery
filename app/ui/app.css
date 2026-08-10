@@ -1,48 +1,152 @@
 @import "tailwindcss";
-@import "@fontsource/oswald/500.css";
-@import "@fontsource/oswald/600.css";
-@import "@fontsource/oswald/700.css";
-@import "@fontsource-variable/inter";
+@import "@fontsource/roboto/300.css";
+@import "@fontsource/roboto/400.css";
+@import "@fontsource/roboto/500.css";
+@import "@fontsource/roboto/700.css";
+@import "@fontsource/roboto/400-italic.css";
+@import "@fontsource/roboto-mono/500.css";
 
 @source "./";
 
+/* Same palette as the BART fare map: Roboto, #373737 text, #0064a8 links, black header. */
 @theme {
-    --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-    --font-plate: "Oswald", "Arial Narrow", sans-serif;
-    --color-asphalt: #111114;
+    --font-sans: Roboto, Arial, sans-serif;
+    --font-mono: "Roboto Mono", ui-monospace, monospace;
+    --color-ink: #373737;
+    --color-heading: #2f302f;
+    --color-muted: #626262;
+    --color-line: #cccccc;
+    --color-soft: #eeeeee;
+    --color-wash: #f5f5f5;
+    --color-link: #0064a8;
+    --color-link-dark: #015e85;
+    --color-band: #105e83;
+    --color-denied: #b50012;
+    --color-banned: #6b3fa0;
+    --color-recalled: #ce4814;
+    --color-approved: #4f7e1d;
 }
 
 :root {
-    --circus-progress: #f5c518;
-    color-scheme: dark;
+    --circus-progress: #0064a8;
+    color-scheme: light;
 }
 
-body {
-    background: var(--color-asphalt);
-    color: #e4e4e7;
+@layer base {
+    body {
+        background: #fff;
+        color: var(--color-ink);
+        font: 16px/1.5 var(--font-sans);
+        font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    a {
+        color: var(--color-link);
+    }
+
+    ::selection {
+        background: #cce3fd;
+    }
 }
 
-::selection {
-    background: #f5c518;
-    color: #111;
-}
+@layer components {
+    .page {
+        @apply mx-auto w-full max-w-6xl px-4 py-8 sm:px-6;
+    }
 
-.ticket {
-    background: repeating-linear-gradient(90deg, transparent 0 6px, rgba(255, 255, 255, .06) 6px 8px) bottom / 100% 1px no-repeat;
-}
+    .crumbs {
+        @apply mb-3 text-sm text-muted;
+    }
 
-@keyframes stamp-in {
-    0% { transform: scale(2.4) rotate(-14deg); opacity: 0; }
-    60% { transform: scale(.94) rotate(-14deg); opacity: 1; }
-    100% { transform: scale(1) rotate(-14deg); opacity: 1; }
-}
+    .crumbs a {
+        @apply text-link no-underline hover:underline;
+    }
 
-.stamp {
-    animation: stamp-in .35s cubic-bezier(.2, .9, .3, 1.3) both;
-}
+    .title {
+        @apply text-[28px] leading-tight font-normal text-heading;
+    }
 
-@media (prefers-reduced-motion: reduce) {
-    .stamp { animation: none; transform: rotate(-14deg); }
+    .lede {
+        @apply mt-2 max-w-3xl text-muted;
+    }
+
+    .h2 {
+        @apply mb-3 text-[22px] font-medium text-heading;
+    }
+
+    .h3 {
+        @apply mb-2 text-base font-medium text-heading;
+    }
+
+    /* the blue-headed boxes from the fare map's legend */
+    .panel {
+        @apply overflow-hidden rounded-[3px] border border-band/45 bg-white;
+    }
+
+    .panel-head {
+        @apply flex items-center justify-between gap-2 bg-band px-3 py-1.5 text-sm font-bold text-white;
+    }
+
+    .panel-head a {
+        @apply font-normal text-white underline;
+    }
+
+    .panel-body {
+        @apply p-4;
+    }
+
+    .box {
+        @apply rounded-[2px] border border-line bg-white;
+    }
+
+    .btn {
+        @apply inline-flex h-10 items-center justify-center gap-2 rounded-[2px] border border-line bg-white px-4 text-sm text-ink no-underline transition hover:border-link hover:text-link disabled:opacity-50;
+    }
+
+    .btn-primary {
+        @apply border-link bg-link text-white hover:border-link-dark hover:bg-link-dark hover:text-white;
+    }
+
+    .input {
+        @apply h-10 rounded-[2px] border border-line bg-white px-2.5 text-[15px] text-[#191919] focus:border-link focus:outline-none;
+    }
+
+    .label {
+        @apply grid gap-1 text-sm text-muted;
+    }
+
+    .link {
+        @apply text-link no-underline hover:underline;
+    }
+
+    /* two-column record: label on the left, value on the right */
+    .record {
+        @apply w-full border-collapse text-sm;
+    }
+
+    .record th {
+        @apply w-2/5 border-b border-soft py-2 pr-4 text-left align-top font-normal text-muted;
+    }
+
+    .record td {
+        @apply border-b border-soft py-2 align-top text-ink;
+    }
+
+    .table {
+        @apply w-full border-collapse text-sm;
+    }
+
+    .table th {
+        @apply border-b-2 border-line px-2 py-2 text-left font-medium text-heading;
+    }
+
+    .table td {
+        @apply border-b border-soft px-2 py-2 align-top;
+    }
+
+    .table tbody tr:hover td {
+        @apply bg-wash;
+    }
 }
 
 /* plate dies. ca: drawn for ca-dmv-bot by ethel (staralga) */

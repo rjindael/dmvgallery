@@ -8,18 +8,16 @@
     let state = $derived(stateInfo(page.props.stateMap, plate.state_code))
 </script>
 
-<Link href="/plates/{plate.id}"
-    class="group block rounded-xl border border-white/5 bg-white/[.03] p-3 transition hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[.06]">
-    <div class="transition duration-300 group-hover:[transform:perspective(600px)_rotateX(8deg)_rotateY(-6deg)]">
-        <Plate text={plate.text} code={plate.state_code} year={plate.year} stamp={plate.status} />
-    </div>
-    <div class="mt-3 flex items-center justify-between gap-2 text-xs text-zinc-400">
-        <span class="truncate">{state.name}{plate.year ? ` · ${plate.year}` : ""}</span>
+<Link href="/plates/{plate.id}" class="group block rounded-[2px] border border-line bg-white p-3 text-ink no-underline transition hover:border-link">
+    <Plate text={plate.text} code={plate.state_code} year={plate.year} />
+    <div class="mt-2.5 flex items-center justify-between gap-2">
+        <span class="font-mono text-[15px] font-medium tracking-wide text-heading group-hover:text-link">{plate.text}</span>
         <StatusBadge status={plate.status} />
     </div>
+    <div class="text-sm text-muted">{state.name}{plate.year ? `, ${plate.year}` : ""}</div>
     {#if story && (plate.customer_meaning || plate.reason)}
-        <p class="mt-2 line-clamp-2 text-sm text-zinc-300">
-            {#if plate.customer_meaning}“{plate.customer_meaning}”{:else}{plate.reason}{/if}
+        <p class="mt-2 line-clamp-2 border-t border-soft pt-2 text-sm">
+            {#if plate.customer_meaning}<span class="text-muted">Applicant:</span> {plate.customer_meaning}{:else}<span class="text-muted">Reason:</span> {plate.reason}{/if}
         </p>
     {/if}
 </Link>
