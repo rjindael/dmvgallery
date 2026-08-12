@@ -20,22 +20,22 @@
 </script>
 
 <div>
-    <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400">
+    <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
         {#each present as s}
             <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm" style="background: {s.color}"></span>{s.label}</span>
         {/each}
-        <button class="ml-auto underline decoration-dotted hover:text-zinc-200" onclick={() => (table = !table)}>
+        <button class="ml-auto text-link hover:underline" onclick={() => (table = !table)}>
             {table ? "Show chart" : "Show table"}
         </button>
     </div>
 
     {#if table}
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="text-left text-xs text-zinc-500"><tr><th class="py-1">Year</th>{#each present as s}<th class="text-right">{s.label}</th>{/each}</tr></thead>
+            <table class="table">
+                <thead><tr><th>Year</th>{#each present as s}<th class="text-right">{s.label}</th>{/each}</tr></thead>
                 <tbody>
                     {#each years as y}
-                        <tr class="border-t border-white/5"><td class="py-1">{y.year}</td>{#each present as s}<td class="text-right font-mono tabular-nums">{(y[s.key] || 0).toLocaleString()}</td>{/each}</tr>
+                        <tr><td>{y.year}</td>{#each present as s}<td class="text-right tabular-nums">{(y[s.key] || 0).toLocaleString()}</td>{/each}</tr>
                     {/each}
                 </tbody>
             </table>
@@ -45,14 +45,14 @@
             <div class="flex">
                 <div class="relative w-10 shrink-0" style="height: {H}px">
                     {#each ticks(max) as t}
-                        <span class="absolute right-2 -translate-y-1/2 text-[10px] text-zinc-500 tabular-nums" style="bottom: {(t / max) * H}px">
+                        <span class="absolute right-2 -translate-y-1/2 text-[11px] text-muted tabular-nums" style="bottom: {(t / max) * H}px">
                             {t >= 1000 ? `${t / 1000}k` : t}
                         </span>
                     {/each}
                 </div>
                 <div class="relative flex flex-1 items-end gap-[2px]" style="height: {H}px">
                     {#each ticks(max) as t}
-                        <div class="pointer-events-none absolute inset-x-0 border-t border-white/5" style="bottom: {(t / max) * H}px"></div>
+                        <div class="pointer-events-none absolute inset-x-0 border-t border-soft" style="bottom: {(t / max) * H}px"></div>
                     {/each}
                     {#each years as y, i (y.year)}
                         <button class="relative flex h-full flex-1 flex-col-reverse items-stretch gap-[2px] focus:outline-none"
@@ -71,18 +71,18 @@
             </div>
             <div class="ml-10 flex gap-[2px] pt-1">
                 {#each years as y, i}
-                    <span class="flex-1 text-center text-[10px] text-zinc-500">{i % Math.ceil(years.length / 8) === 0 ? y.year : ""}</span>
+                    <span class="flex-1 text-center text-[11px] text-muted">{i % Math.ceil(years.length / 8) === 0 ? y.year : ""}</span>
                 {/each}
             </div>
             {#if hover !== null}
                 {@const y = years[hover]}
-                <div class="pointer-events-none absolute top-0 z-10 rounded-lg border border-white/10 bg-zinc-900/95 px-3 py-2 text-xs shadow-xl"
+                <div class="pointer-events-none absolute top-0 z-10 rounded-[2px] border border-line bg-white px-3 py-2 text-xs shadow-md"
                     style="left: clamp(0px, calc({((hover + 0.5) / years.length) * 100}% - 4rem), calc(100% - 10rem))">
-                    <div class="mb-1 font-semibold text-zinc-100">{y.year}</div>
+                    <div class="mb-1 font-medium text-heading">{y.year}</div>
                     {#each present as s}
-                        <div class="flex items-center justify-between gap-4 text-zinc-300">
+                        <div class="flex items-center justify-between gap-4 text-ink">
                             <span class="flex items-center gap-1.5"><span class="size-2 rounded-sm" style="background: {s.color}"></span>{s.label}</span>
-                            <span class="font-mono tabular-nums">{(y[s.key] || 0).toLocaleString()}</span>
+                            <span class="tabular-nums">{(y[s.key] || 0).toLocaleString()}</span>
                         </div>
                     {/each}
                 </div>

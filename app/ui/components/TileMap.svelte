@@ -1,32 +1,31 @@
 <script>
     import { Link } from "circus"
+    import { RAMP } from "./charts/palette.js"
 
     // states: [{code, name, slug, tile_x, tile_y, plates, ...}]
     let { states = [], metric = "plates", selected = null } = $props()
 
-    // one-hue sequential ramp, dark end near the surface
-    const RAMP = ["#0e3d7e", "#0f4a96", "#1757ac", "#1b64be", "#2370cd", "#257de0", "#338ced", "#519ced", "#6aabf1", "#84b9f3"]
-
     let max = $derived(Math.max(1, ...states.map(s => s[metric] || 0)))
     let hover = $state(null)
 
-    function fill(n) {
-        if (!n) return "transparent"
+    function step(n) {
+        if (!n) return -1
         const t = Math.log1p(n) / Math.log1p(max)
-        return RAMP[Math.min(RAMP.length - 1, Math.floor(t * RAMP.length))]
+        return Math.min(RAMP.length - 1, Math.floor(t * RAMP.length))
     }
 </script>
 
-<div class="relative">
-    <div class="grid grid-cols-12 gap-1 sm:gap-1.5">
+<div>
+    <div class="grid grid-cols-12 gap-[3px]">
         {#each states as s (s.code)}
             {@const n = s[metric] || 0}
+            {@const k = step(n)}
             <Link
                 href="/states/{s.slug}"
-                class="relative flex aspect-square flex-col items-center justify-center rounded-md border text-[10px] font-bold transition sm:text-sm
-                    {n ? 'border-transparent text-white' : 'border-white/10 text-zinc-500'}
-                    {selected === s.code ? 'ring-2 ring-amber-400' : ''} hover:scale-110 hover:z-10"
-                style="grid-column: {s.tile_x + 1}; grid-row: {s.tile_y + 1}; background: {fill(n)}"
+                class="flex aspect-square items-center justify-center rounded-[2px] border text-[10px] font-medium no-underline sm:text-[13px]
+                    {k < 0 ? 'border-line bg-white text-[#9a9a9a]' : 'border-transparent'}
+                    {selected === s.code ? 'outline-2 outline-offset-1 outline-heading' : ''} hover:outline-2 hover:outline-heading"
+                style="grid-column: {s.tile_x + 1}; grid-row: {s.tile_y + 1}; {k >= 0 ? `background: ${RAMP[k]}; color: ${k >= 6 ? '#fff' : '#0e3d7e'}` : ''}"
                 onmouseenter={() => (hover = s)}
                 onmouseleave={() => (hover = null)}
                 onfocus={() => (hover = s)}
@@ -37,21 +36,20 @@
             </Link>
         {/each}
     </div>
-    <div class="mt-3 flex min-h-6 items-center justify-between gap-4 text-xs text-zinc-400">
+    <div class="mt-3 flex min-h-6 flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm text-muted">
         <span>
             {#if hover}
-                <strong class="text-zinc-100">{hover.name}</strong>
-                {(hover[metric] || 0).toLocaleString()} plates
-                {#if hover.first_year}· {hover.first_year}{hover.last_year !== hover.first_year ? `–${hover.last_year}` : ""}{/if}
+                <strong class="font-medium text-heading">{hover.name}:</strong>
+                {(hover[metric] || 0).toLocaleString()} records{#if hover.first_year}, {hover.first_year}{hover.last_year !== hover.first_year ? `–${hover.last_year}` : ""}{/if}
             {:else}
-                Hover a state
+                Select a state for details.
             {/if}
         </span>
-        <span class="flex items-center gap-1">
-            fewer
-            {#each RAMP as c}<span class="h-2 w-3" style="background: {c}"></span>{/each}
-            more
-            <span class="ml-2 inline-block h-2 w-3 border border-white/20"></span> no data yet
+        <span class="flex items-center gap-1 text-xs">
+            Fewer
+            {#each RAMP as c}<span class="h-2.5 w-2.5" style="background: {c}"></span>{/each}
+            More
+            <span class="ml-3 inline-block h-2.5 w-2.5 border border-line bg-white"></span> No records
         </span>
     </div>
 </div>

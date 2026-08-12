@@ -7,7 +7,7 @@
         THREE, environment, fontsReady, plateMesh, reducedMotion, setupRenderer, webglAvailable,
     } from "../../lib/three-plate.js"
 
-    let { text, code, year = null, era = null, stamp = null, height = "h-80" } = $props()
+    let { text, code, year = null, era = null, height = "h-80" } = $props()
 
     let canvas = $state()
     let wrap = $state()
@@ -44,7 +44,7 @@
                 pivot.remove(plate)
                 plate.userData.dispose()
             }
-            plate = plateMesh(text, info, { stamp, year, era })
+            plate = plateMesh(text, info, { year, era })
             pivot.add(plate)
         }
 
@@ -143,7 +143,7 @@
 
     $effect(() => {
         // rebuild the texture when the text or state changes (e.g. the plate checker)
-        text, code, stamp, year, era
+        text, code, year, era
         api?.rebuild()
     })
 
@@ -164,14 +164,14 @@
 <div bind:this={wrap} class="relative w-full {height}">
     {#if fallback}
         <div class="mx-auto flex h-full max-w-md items-center">
-            <Plate {text} {code} {year} {era} {stamp} />
+            <Plate {text} {code} {year} {era} />
         </div>
     {:else}
         <canvas bind:this={canvas} class="h-full w-full touch-pan-y {dragging ? 'cursor-grabbing' : 'cursor-grab'}"
             aria-label="{text} plate in 3D, drag to rotate"></canvas>
         {#if needsMotionPermission}
-            <button onclick={askMotion} class="absolute top-3 right-3 rounded-full bg-black/60 px-3 py-1 text-xs text-zinc-200">
-                Tilt to look around
+            <button onclick={askMotion} class="btn absolute top-3 right-3 h-8 px-3 text-xs">
+                Enable motion controls
             </button>
         {/if}
     {/if}
