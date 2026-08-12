@@ -101,6 +101,8 @@ python3 -c "import secrets,base64;print('APP_KEY=base64:'+base64.b64encode(secre
 docker compose up -d --build
 ```
 
+With podman-compose, add `--force-recreate` when updating. It rebuilds the image but otherwise keeps the old containers running.
+
 That's postgres, the web server (gunicorn) and a worker. On first boot the worker notices it has never scraped and queues every source, so give it a few minutes and the site fills up. Watch it with `docker compose logs -f worker`.
 
 ### Locally
