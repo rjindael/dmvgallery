@@ -45,7 +45,7 @@ class PlateController:
             "filters": f,
             "statuses": STATUSES,
             "years": years,
-        }, title="Browse plates")
+        }, title="Search Records")
 
     def random(self, request):
         story = request.input("story") in ("1", "true")
@@ -66,7 +66,7 @@ class PlateController:
         detail["source"] = {**plate.source.to_dict(), "years": plate.source.years} if plate.source else None
         title = f"{plate.text} ({plate.state.name})"
         description = plate.customer_meaning or plate.reviewer_comments or (
-            f"A {plate.status} personalized plate from {plate.state.name}."
+            f"Personalized plate record {plate.text}, {plate.state.name}. Status: {plate.status}."
         )
         return render("Plates/Show", {
             "plate": detail,
@@ -93,5 +93,5 @@ class PlateController:
 
     def favorites(self, request):
         plates = request.user.related("favorites").order_by_raw('"favorites"."created_at" DESC').limit(500).get()
-        return render("Favorites", {"plates": cards(plates)}, title="Your favorites")
+        return render("Favorites", {"plates": cards(plates)}, title="Saved Plates")
 

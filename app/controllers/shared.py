@@ -1,3 +1,4 @@
+from app.data.states import AGENCIES
 from app.models.plate import Plate
 from app.models.state import State
 from srv import cache
@@ -24,10 +25,10 @@ def states_map():
     def build():
         return {
             s.code: {"code": s.code, "name": s.name, "slug": s.slug, "caption": s.caption, "style": s.style,
-                     "count": s.plates_count}
+                     "count": s.plates_count, "agency": AGENCIES.get(s.code)}
             for s in State.query().order_by("name").get()
         }
-    return cache.remember("stats:states_map", 3600, build)
+    return cache.remember("stats:states_map:v2", 3600, build)
 
 
 def random_plates(n, stories=False, statuses=None):

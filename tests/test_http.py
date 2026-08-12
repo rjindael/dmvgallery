@@ -43,7 +43,7 @@ def test_register_login_logout(client):
     home = client.get("/")
     assert home.page["props"]["auth"]["user"]["email"] == "rj@example.com"
     assert "password" not in home.page["props"]["auth"]["user"]
-    assert home.page["props"]["flash"]["success"].startswith("Welcome")
+    assert home.page["props"]["flash"]["success"] == "Your account has been created."
 
     assert client.get("/login").status == 302  # guest only
     client.post("/logout")

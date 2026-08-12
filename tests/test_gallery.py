@@ -291,7 +291,7 @@ def test_nevada_decisions():
 
 def test_missing_state_explains_why(client):
     props = client.get("/states/west-virginia", circus=True).json()["props"]
-    assert "keeps no list" in props["missing"]
+    assert "does not maintain a list" in props["missing"]
 
 
 def test_cases_only_kept_when_the_source_names_them():

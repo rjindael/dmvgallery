@@ -7,7 +7,7 @@ from srv.view import render
 
 class AuthController:
     def login_form(self, request):
-        return render("Auth/Login", title="Log in")
+        return render("Auth/Login", title="Sign in")
 
     def login(self, request):
         data = request.validate({"email": "required|email", "password": "required|string"})
@@ -16,7 +16,7 @@ class AuthController:
         return redirect(auth.intended(request), 303)
 
     def register_form(self, request):
-        return render("Auth/Register", title="Sign up")
+        return render("Auth/Register", title="Create an account")
 
     def register(self, request):
         data = request.validate({
@@ -26,7 +26,7 @@ class AuthController:
         })
         user = User.create(**data)
         auth.login(request, user)
-        request.session.flash("success", f"Welcome, {user.name}!")
+        request.session.flash("success", "Your account has been created.")
         return redirect("/", 303)
 
     def logout(self, request):

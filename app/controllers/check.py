@@ -67,6 +67,6 @@ class CheckController:
             "q": text,
             "state": (request.input("state") or "CA").upper()[:2],
             "result": check_text(text) if text else None,
-        }, title="Would my plate get rejected?", head={
-            "description": "Type a vanity plate and see whether any state has turned it down before.",
+        }, title="Plate Lookup", head={
+            "description": "Check a personalized plate configuration against denied applications and do-not-issue lists from state motor vehicle agencies.",
         })
