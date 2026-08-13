@@ -4,7 +4,7 @@
 
     let { states } = $props()
     let withData = $derived(states.filter(s => s.plates > 0).sort((a, b) => a.name.localeCompare(b.name)))
-    let without = $derived(states.filter(s => !s.plates))
+    let all = $derived([...states].sort((a, b) => a.name.localeCompare(b.name)))
     const n = v => (v ? v.toLocaleString() : "—")
 </script>
 
@@ -12,7 +12,6 @@
     <h1 class="title">States</h1>
     <p class="lede">
         Records are on file for {withData.length} of 51 jurisdictions (50 states and the District of Columbia).
-        {#if without.length}No usable records have been released by {without.map(s => s.name).join(" or ")}.{/if}
     </p>
 
     <section class="panel mt-6 max-w-4xl">
@@ -36,11 +35,11 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {#each withData as s (s.code)}
-                        <tr>
+                    {#each all as s (s.code)}
+                        <tr class={s.plates ? "" : "text-muted"}>
                             <td><Link href="/states/{s.slug}" class="link">{s.name}</Link></td>
-                            <td>{s.first_year ? `${s.first_year}${s.last_year !== s.first_year ? `–${s.last_year}` : ""}` : "—"}</td>
-                            <td class="text-right font-medium">{n(s.plates)}</td>
+                            <td>{s.first_year ? `${s.first_year}${s.last_year !== s.first_year ? `–${s.last_year}` : ""}` : s.plates ? "—" : "N/A"}</td>
+                            <td class="text-right font-medium">{s.plates ? n(s.plates) : "N/A"}</td>
                             <td class="text-right">{n(s.denied)}</td>
                             <td class="text-right">{n(s.banned)}</td>
                             <td class="text-right">{n(s.approved)}</td>
@@ -51,13 +50,4 @@
             </table>
         </div>
     </section>
-
-    {#if without.length}
-        <section class="mt-8">
-            <h2 class="h2">No Records Available</h2>
-            <ul class="flex flex-wrap gap-x-6 gap-y-1">
-                {#each without as s}<li><Link href="/states/{s.slug}" class="link">{s.name}</Link></li>{/each}
-            </ul>
-        </section>
-    {/if}
 </div>

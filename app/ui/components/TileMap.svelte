@@ -23,14 +23,14 @@
             <Link
                 href="/states/{s.slug}"
                 class="flex aspect-square items-center justify-center rounded-[2px] border text-[10px] font-medium no-underline sm:text-[13px]
-                    {k < 0 ? 'border-line bg-white text-[#9a9a9a]' : 'border-transparent'}
+                    {k < 0 ? 'na border-line text-[#8a8a8a]' : 'border-transparent'}
                     {selected === s.code ? 'outline-2 outline-offset-1 outline-heading' : ''} hover:outline-2 hover:outline-heading"
                 style="grid-column: {s.tile_x + 1}; grid-row: {s.tile_y + 1}; {k >= 0 ? `background: ${RAMP[k]}; color: ${k >= 6 ? '#fff' : '#0e3d7e'}` : ''}"
                 onmouseenter={() => (hover = s)}
                 onmouseleave={() => (hover = null)}
                 onfocus={() => (hover = s)}
                 onblur={() => (hover = null)}
-                aria-label="{s.name}: {n.toLocaleString()} plates"
+                aria-label="{s.name}: {n ? `${n.toLocaleString()} records` : 'N/A'}"
             >
                 {s.code}
             </Link>
@@ -40,7 +40,7 @@
         <span>
             {#if hover}
                 <strong class="font-medium text-heading">{hover.name}:</strong>
-                {(hover[metric] || 0).toLocaleString()} records{#if hover.first_year}, {hover.first_year}{hover.last_year !== hover.first_year ? `–${hover.last_year}` : ""}{/if}
+                {hover[metric] ? `${hover[metric].toLocaleString()} records` : "N/A"}{#if hover.first_year}, {hover.first_year}{hover.last_year !== hover.first_year ? `–${hover.last_year}` : ""}{/if}
             {:else}
                 Select a state for details.
             {/if}
@@ -49,7 +49,14 @@
             Fewer
             {#each RAMP as c}<span class="h-2.5 w-2.5" style="background: {c}"></span>{/each}
             More
-            <span class="ml-3 inline-block h-2.5 w-2.5 border border-line bg-white"></span> No records
+            <span class="na ml-3 inline-block h-2.5 w-2.5 border border-line"></span> N/A
         </span>
     </div>
 </div>
+
+<style>
+    /* no records released: hatched, like an n/a cell */
+    :global(.na) {
+        background: repeating-linear-gradient(135deg, #fff 0 4px, #e2e2e2 4px 7px);
+    }
+</style>
