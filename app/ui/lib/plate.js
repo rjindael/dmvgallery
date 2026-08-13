@@ -185,6 +185,7 @@ function drawReal(ctx, canvas, text, era, mode) {
         ctx.fill()
     } else {
         const img = image(era.image)
+        ctx.imageSmoothingQuality = "high"
         if (img.complete && img.naturalWidth) ctx.drawImage(img, 0, 0, W, H)
     }
     ctx.font = `${l.size}px "${era.font}"`
