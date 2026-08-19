@@ -41,13 +41,14 @@ function geometries() {
     return { body: bodyGeometry, face: faceGeometry }
 }
 
-export function plateTextures(text, state, { scale = 4, bump = true, year = null, era = null } = {}) {
+export function plateTextures(text, state, { scale = 4, bump = true, year = null, era = null, anisotropy = 4 } = {}) {
     const color = new THREE.CanvasTexture(drawPlate(document.createElement("canvas"), text, state, { scale, year, era }))
     color.colorSpace = THREE.SRGBColorSpace
-    color.anisotropy = 4
+    color.anisotropy = anisotropy
     let bumpMap = null
     if (bump) {
         bumpMap = new THREE.CanvasTexture(drawPlate(document.createElement("canvas"), text, state, { scale, mode: "bump", year, era }))
+        bumpMap.anisotropy = anisotropy
     }
     return { color, bump: bumpMap }
 }
@@ -85,11 +86,11 @@ export function plateMesh(text, state, opts = {}) {
     return group
 }
 
-export function setupRenderer(canvas, { alpha = true, preserve = false } = {}) {
+export function setupRenderer(canvas, { alpha = true, preserve = false, maxPixelRatio = 2 } = {}) {
     const renderer = new THREE.WebGLRenderer({
         canvas, antialias: true, alpha, powerPreference: "high-performance", preserveDrawingBuffer: preserve,
     })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio))
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.05
