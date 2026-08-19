@@ -8,7 +8,7 @@
         return [...out].filter(p => p >= 1 && p <= last).sort((a, b) => a - b)
     })
 
-    const cell = "min-w-9 rounded-[2px] border px-2.5 py-1.5 text-center no-underline"
+    const cell = "min-w-9 border px-2.5 py-1.5 text-center no-underline"
 </script>
 
 {#if last > 1}

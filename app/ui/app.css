@@ -80,7 +80,7 @@
 
     /* the blue-headed boxes from the fare map's legend */
     .panel {
-        @apply overflow-hidden rounded-[3px] border border-band/45 bg-white;
+        @apply overflow-hidden border border-band/45 bg-white;
     }
 
     .panel-head {
@@ -96,11 +96,11 @@
     }
 
     .box {
-        @apply rounded-[2px] border border-line bg-white;
+        @apply border border-line bg-white;
     }
 
     .btn {
-        @apply inline-flex h-10 items-center justify-center gap-2 rounded-[2px] border border-line bg-white px-4 text-sm text-ink no-underline transition hover:border-link hover:text-link disabled:opacity-50;
+        @apply inline-flex h-10 items-center justify-center gap-2 border border-line bg-white px-4 text-sm text-ink no-underline transition hover:border-link hover:text-link disabled:opacity-50;
     }
 
     .btn-primary {
@@ -108,7 +108,7 @@
     }
 
     .input {
-        @apply h-10 rounded-[2px] border border-line bg-white px-2.5 text-[15px] text-[#191919] focus:border-link focus:outline-none;
+        @apply h-10 border border-line bg-white px-2.5 text-[15px] text-[#191919] focus:border-link focus:outline-none;
     }
 
     .label {
