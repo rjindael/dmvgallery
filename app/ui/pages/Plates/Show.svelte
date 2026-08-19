@@ -70,7 +70,7 @@
                     {:else}
                         <span class="text-muted">Plate design not yet available for {plate.state.name}.</span>
                     {/if}
-                    <span class="text-muted">Drag to rotate.</span>
+                    <span class="text-muted">Drag to rotate. Ctrl + scroll or pinch to zoom; Shift + drag to pan.</span>
                 </div>
             </section>
 
