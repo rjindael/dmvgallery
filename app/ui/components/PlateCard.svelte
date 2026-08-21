@@ -8,7 +8,7 @@
     let state = $derived(stateInfo(page.props.stateMap, plate.state_code))
 </script>
 
-<Link href="/plates/{plate.id}" class="group block rounded-[2px] border border-line bg-white p-3 text-ink no-underline transition hover:border-link">
+<Link href="/plates/{plate.id}" class="group block border border-line bg-white p-3 text-ink no-underline transition hover:border-link">
     <Plate text={plate.text} code={plate.state_code} year={plate.year} />
     <div class="mt-2.5 flex items-center justify-between gap-2">
         <span class="font-mono text-[15px] font-medium tracking-wide text-heading group-hover:text-link">{plate.text}</span>
