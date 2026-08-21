@@ -22,7 +22,7 @@
 <div>
     <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
         {#each present as s}
-            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm" style="background: {s.color}"></span>{s.label}</span>
+            <span class="flex items-center gap-1.5"><span class="size-2.5" style="background: {s.color}"></span>{s.label}</span>
         {/each}
         <button class="ml-auto text-link hover:underline" onclick={() => (table = !table)}>
             {table ? "Show chart" : "Show table"}
@@ -61,7 +61,7 @@
                             {#each present as s, j}
                                 {@const v = y[s.key] || 0}
                                 {#if v}
-                                    <span class="block {j === present.length - 1 || present.slice(j + 1).every(x => !y[x.key]) ? 'rounded-t-[4px]' : ''}"
+                                    <span class="block"
                                         style="height: {(v / max) * H}px; background: {s.color}; opacity: {hover === null || hover === i ? 1 : 0.5}"></span>
                                 {/if}
                             {/each}
@@ -76,12 +76,12 @@
             </div>
             {#if hover !== null}
                 {@const y = years[hover]}
-                <div class="pointer-events-none absolute top-0 z-10 rounded-[2px] border border-line bg-white px-3 py-2 text-xs shadow-md"
+                <div class="pointer-events-none absolute top-0 z-10 border border-line bg-white px-3 py-2 text-xs shadow-md"
                     style="left: clamp(0px, calc({((hover + 0.5) / years.length) * 100}% - 4rem), calc(100% - 10rem))">
                     <div class="mb-1 font-medium text-heading">{y.year}</div>
                     {#each present as s}
                         <div class="flex items-center justify-between gap-4 text-ink">
-                            <span class="flex items-center gap-1.5"><span class="size-2 rounded-sm" style="background: {s.color}"></span>{s.label}</span>
+                            <span class="flex items-center gap-1.5"><span class="size-2" style="background: {s.color}"></span>{s.label}</span>
                             <span class="tabular-nums">{(y[s.key] || 0).toLocaleString()}</span>
                         </div>
                     {/each}
