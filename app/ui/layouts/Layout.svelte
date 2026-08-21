@@ -47,17 +47,17 @@
             </Link>
             <form onsubmit={search} class="ml-auto hidden md:block" role="search">
                 <input bind:value={q} type="search" placeholder="Search plate records" aria-label="Search plate records"
-                    class="h-9 w-64 rounded-[2px] border border-[#555] bg-black px-3 text-sm text-white placeholder:text-[#999] focus:border-white focus:outline-none" />
+                    class="h-9 w-64 border border-[#555] bg-black px-3 text-sm text-white placeholder:text-[#999] focus:border-white focus:outline-none" />
             </form>
             <div class="hidden items-center gap-4 text-sm md:flex">
                 {#if user}
                     <Link href="/favorites" class="text-white no-underline hover:underline">Saved plates</Link>
-                    <button class="rounded-[2px] border border-[#555] px-3 py-1.5 hover:border-white" onclick={() => router.post("/logout")}>Sign out</button>
+                    <button class="border border-[#555] px-3 py-1.5 hover:border-white" onclick={() => router.post("/logout")}>Sign out</button>
                 {:else}
-                    <Link href="/login" class="rounded-[2px] border border-[#555] px-3 py-1.5 text-white no-underline hover:border-white">Sign in</Link>
+                    <Link href="/login" class="border border-[#555] px-3 py-1.5 text-white no-underline hover:border-white">Sign in</Link>
                 {/if}
             </div>
-            <button class="ml-auto rounded-[2px] border border-[#555] p-1.5 md:ml-0 lg:hidden" onclick={() => (menu = !menu)}
+            <button class="ml-auto border border-[#555] p-1.5 md:ml-0 lg:hidden" onclick={() => (menu = !menu)}
                 aria-label="Menu" aria-expanded={menu}>
                 <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
             </button>
@@ -93,7 +93,7 @@
 
     {#if flash.success || flash.error}
         <div class="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6">
-            <div class="rounded-[2px] border-l-4 px-4 py-2.5 text-sm {flash.error ? 'border-denied bg-[#fbeaea] text-[#7a0010]' : 'border-approved bg-[#eef5e6] text-[#33520f]'}" role="status">
+            <div class="border-l-4 px-4 py-2.5 text-sm {flash.error ? 'border-denied bg-[#fbeaea] text-[#7a0010]' : 'border-approved bg-[#eef5e6] text-[#33520f]'}" role="status">
                 {flash.success || flash.error}
             </div>
         </div>
