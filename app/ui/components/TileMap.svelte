@@ -22,7 +22,7 @@
             {@const k = step(n)}
             <Link
                 href="/states/{s.slug}"
-                class="flex aspect-square items-center justify-center rounded-[2px] border text-[10px] font-medium no-underline sm:text-[13px]
+                class="flex aspect-square items-center justify-center border text-[10px] font-medium no-underline sm:text-[13px]
                     {k < 0 ? 'na border-line text-[#8a8a8a]' : 'border-transparent'}
                     {selected === s.code ? 'outline-2 outline-offset-1 outline-heading' : ''} hover:outline-2 hover:outline-heading"
                 style="grid-column: {s.tile_x + 1}; grid-row: {s.tile_y + 1}; {k >= 0 ? `background: ${RAMP[k]}; color: ${k >= 6 ? '#fff' : '#0e3d7e'}` : ''}"

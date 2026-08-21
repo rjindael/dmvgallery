@@ -14,7 +14,7 @@
 {#snippet bar(r, i)}
     <span class="truncate" title={r.label}>{r.label}</span>
     <span class="relative h-3">
-        <span class="absolute inset-y-0 left-0 rounded-r-[4px] transition-[width] duration-500"
+        <span class="absolute inset-y-0 left-0 transition-[width] duration-500"
             style="width: max(2px, {(r.value / max) * 100}%); background: {color}; opacity: {hover === null || hover === i ? 1 : 0.55}"></span>
     </span>
     <span class="w-16 text-right text-sm tabular-nums text-heading">{format(r.value)}{unit}</span>
