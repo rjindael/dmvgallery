@@ -4,7 +4,7 @@ export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]
 
 export const STATUS_SERIES = [
     { key: "denied", label: "Denied", color: SERIES[0] },
-    { key: "banned", label: "Do not issue", color: SERIES[1] },
+    { key: "banned", label: "Banned", color: SERIES[1] },
     { key: "approved", label: "Approved", color: SERIES[2] },
     { key: "recalled", label: "Recalled", color: SERIES[3] },
 ]
