@@ -16,7 +16,7 @@
 </script>
 
 <div>
-    <div class="grid grid-cols-12 gap-[3px]">
+    <div class="grid grid-cols-11 gap-[3px]">
         {#each states as s (s.code)}
             {@const n = s[metric] || 0}
             {@const k = step(n)}
