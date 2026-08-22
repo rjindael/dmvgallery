@@ -45,7 +45,7 @@
     <section class="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Totals">
         <StatTile label="Records on file" value={overview.plates} />
         <StatTile label="Denied applications" value={overview.denied} />
-        <StatTile label="Do-not-issue entries" value={overview.banned} />
+        <StatTile label="Banned" value={overview.banned} />
         <StatTile label="Records with applicant or reviewer statements" value={overview.stories} />
     </section>
 
