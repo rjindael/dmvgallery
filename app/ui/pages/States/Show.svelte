@@ -47,7 +47,7 @@
     {#if state.plates}
         <section class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Totals">
             <StatTile label="Denied" value={state.denied} />
-            <StatTile label="Do not issue" value={state.banned} />
+            <StatTile label="Banned" value={state.banned} />
             <StatTile label="Approved after review" value={state.approved} />
             <StatTile label="Recalled" value={state.recalled} />
         </section>
