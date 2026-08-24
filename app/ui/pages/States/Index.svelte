@@ -29,7 +29,7 @@
                         <th>Years</th>
                         <th class="text-right">Records</th>
                         <th class="text-right">Denied</th>
-                        <th class="text-right">Do not issue</th>
+                        <th class="text-right">Banned</th>
                         <th class="text-right">Approved</th>
                         <th class="text-right">Recalled</th>
                     </tr>
