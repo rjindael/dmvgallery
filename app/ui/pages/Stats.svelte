@@ -13,15 +13,14 @@
 
 <div class="page">
     <h1 class="title">Statistics</h1>
-    <p class="lede">Totals for all records on file.</p>
+    <p class="lede">Total statistics for all records on file (from {overview.first_year}–{overview.last_year}).</p>
 
-    <section class="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6" aria-label="Totals">
+    <section class="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5" aria-label="Totals">
         <StatTile label="Records" value={overview.plates} />
         <StatTile label="States" value={overview.states} />
         <StatTile label="Source releases" value={overview.sources} />
         <StatTile label="Denied" value={overview.denied} />
-        <StatTile label="Do not issue" value={overview.banned} />
-        <StatTile label="Years covered" value="{overview.first_year}–{overview.last_year}" />
+        <StatTile label="Banned" value={overview.banned} />
     </section>
 
     <div class="mt-8 grid gap-6 lg:grid-cols-2">
