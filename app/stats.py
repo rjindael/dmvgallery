@@ -35,8 +35,8 @@ def overview():
 
 
 def by_state():
-    return cache.remember("stats:by_state", TTL, lambda: select(
-        "SELECT s.code, s.name, s.slug, s.tile_x, s.tile_y, s.style, s.caption, "
+    rows = cache.remember("stats:by_state", TTL, lambda: select(
+        "SELECT s.code, s.name, s.slug, s.style, s.caption, "
         "count(p.id) AS plates, "
         "count(p.id) FILTER (WHERE p.status = 'denied') AS denied, "
         "count(p.id) FILTER (WHERE p.status = 'approved') AS approved, "
@@ -46,6 +46,10 @@ def by_state():
         "FROM states s LEFT JOIN plates p ON p.state_code = s.code "
         "GROUP BY s.code ORDER BY s.name"
     ))
+    # map positions come straight from app/data/tiles.py so moving a tile is just an edit
+    from app.data.tiles import positions
+    tiles = positions()
+    return [{**r, "tile_x": tiles[r["code"]][0], "tile_y": tiles[r["code"]][1]} for r in rows]
 
 
 def by_year(state=None):
