@@ -76,7 +76,7 @@
             </div>
             {#if hover !== null}
                 {@const y = years[hover]}
-                <div class="pointer-events-none absolute top-0 z-10 border border-line bg-white px-3 py-2 text-xs shadow-md"
+                <div class="pointer-events-none absolute top-0 z-10 border border-line bg-surface px-3 py-2 text-xs shadow-md"
                     style="left: clamp(0px, calc({((hover + 0.5) / years.length) * 100}% - 4rem), calc(100% - 10rem))">
                     <div class="mb-1 font-medium text-heading">{y.year}</div>
                     {#each present as s}
