@@ -12,6 +12,7 @@
 @theme {
     --font-sans: Roboto, Arial, sans-serif;
     --font-mono: "Roboto Mono", ui-monospace, monospace;
+    --color-surface: #ffffff;
     --color-ink: #373737;
     --color-heading: #2f302f;
     --color-muted: #626262;
@@ -25,6 +26,18 @@
     --color-banned: #6b3fa0;
     --color-recalled: #ce4814;
     --color-approved: #4f7e1d;
+    --color-unknown: #626262;
+    --color-on-link: #ffffff;
+    --color-highlight: #f5f9fd;
+    --color-denied-wash: #fbeaea;
+    --color-recalled-wash: #fdf0e8;
+    --color-approved-wash: #eef5e6;
+    --color-hatch: #e2e2e2;
+    /* chart slots, validated against the light surface; dark ones below */
+    --color-series-1: #257de0;
+    --color-series-2: #f47230;
+    --color-series-3: #00b894;
+    --color-series-4: #f2a600;
 }
 
 :root {
@@ -32,9 +45,40 @@
     color-scheme: light;
 }
 
+/* dark mode, same tones as the fare map's */
+:root.dark {
+    color-scheme: dark;
+    --circus-progress: #6cb7e8;
+    --color-surface: #1b1e22;
+    --color-ink: #d6d9dd;
+    --color-heading: #eef0f2;
+    --color-muted: #9aa3ab;
+    --color-line: #3a3f46;
+    --color-soft: #2b2f35;
+    --color-wash: #23272c;
+    --color-link: #6cb7e8;
+    --color-link-dark: #8ccaf0;
+    --color-band: #1f6f99;
+    --color-denied: #ff6b6b;
+    --color-banned: #b79cf0;
+    --color-recalled: #ff9a5c;
+    --color-approved: #8cc152;
+    --color-unknown: #9aa3ab;
+    --color-on-link: #0b1a24;
+    --color-highlight: #1d2b36;
+    --color-denied-wash: #3a2124;
+    --color-recalled-wash: #3a2a1f;
+    --color-approved-wash: #24301b;
+    --color-hatch: #33383f;
+    --color-series-1: #338ced;
+    --color-series-2: #e76624;
+    --color-series-3: #00a888;
+    --color-series-4: #d28e05;
+}
+
 @layer base {
     body {
-        background: #fff;
+        background: var(--color-surface);
         color: var(--color-ink);
         font: 16px/1.5 var(--font-sans);
         font-variant-numeric: lining-nums tabular-nums;
@@ -80,7 +124,7 @@
 
     /* the blue-headed boxes from the fare map's legend */
     .panel {
-        @apply overflow-hidden border border-band/45 bg-white;
+        @apply overflow-hidden border border-band/45 bg-surface;
     }
 
     .panel-head {
@@ -96,19 +140,19 @@
     }
 
     .box {
-        @apply border border-line bg-white;
+        @apply border border-line bg-surface;
     }
 
     .btn {
-        @apply inline-flex h-10 items-center justify-center gap-2 border border-line bg-white px-4 text-sm text-ink no-underline transition hover:border-link hover:text-link disabled:opacity-50;
+        @apply inline-flex h-10 items-center justify-center gap-2 border border-line bg-surface px-4 text-sm text-ink no-underline transition hover:border-link hover:text-link disabled:opacity-50;
     }
 
     .btn-primary {
-        @apply border-link bg-link text-white hover:border-link-dark hover:bg-link-dark hover:text-white;
+        @apply border-link bg-link text-on-link hover:border-link-dark hover:bg-link-dark hover:text-on-link;
     }
 
     .input {
-        @apply h-10 border border-line bg-white px-2.5 text-[15px] text-[#191919] focus:border-link focus:outline-none;
+        @apply h-10 border border-line bg-surface px-2.5 text-[15px] text-heading focus:border-link focus:outline-none;
     }
 
     .label {
