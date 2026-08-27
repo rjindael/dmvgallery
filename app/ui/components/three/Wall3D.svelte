@@ -248,11 +248,11 @@
 <div bind:this={wrap} class="relative h-full w-full overflow-hidden">
     {#if supported}
         <canvas bind:this={canvas} class="h-full w-full touch-none" aria-label="A corridor of plates. Scroll or use the arrow keys to walk."></canvas>
-        <div class="pointer-events-none absolute top-3 left-3 border border-line bg-white/95 px-3 py-1.5 text-xs text-muted">
+        <div class="pointer-events-none absolute top-3 left-3 border border-line bg-surface/95 px-3 py-1.5 text-xs text-muted">
             {walked.toLocaleString()} ft · scroll, drag or use the arrow keys to move
         </div>
         {#if hovered}
-            <div class="pointer-events-none absolute bottom-4 left-1/2 w-max max-w-[90%] -translate-x-1/2 overflow-hidden border border-band/45 bg-white text-left shadow-md">
+            <div class="pointer-events-none absolute bottom-4 left-1/2 w-max max-w-[90%] -translate-x-1/2 overflow-hidden border border-band/45 bg-surface text-left shadow-md">
                 <div class="bg-band px-3 py-1 text-sm font-bold text-white">{hovered.text}</div>
                 <div class="px-3 py-2 text-sm">
                     <div class="text-ink">{stateInfo(page.props.stateMap, hovered.state_code).name}{hovered.year ? `, ${hovered.year}` : ""} · {(STATUS[hovered.status] ?? STATUS.unknown).label}</div>
@@ -261,6 +261,6 @@
             </div>
         {/if}
     {:else}
-        <div class="grid h-full place-items-center text-muted">The 3D gallery requires WebGL, which this browser does not support.</div>
+        <div class="grid h-full place-items-center text-muted">Your browser doesn't support WebGL, so the 3D gallery can't load.</div>
     {/if}
 </div>
