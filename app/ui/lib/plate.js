@@ -9,11 +9,11 @@ export const H = 150
 const CA_SYMBOLS = { "#": "✋", "$": "♥", "+": "✚", "&": "★" }
 
 export const STATUS = {
-    denied: { label: "Denied", ink: "#b50012" },
-    banned: { label: "Banned", ink: "#6b3fa0" },
-    recalled: { label: "Recalled", ink: "#ce4814" },
-    approved: { label: "Approved", ink: "#4f7e1d" },
-    unknown: { label: "Not recorded", ink: "#626262" },
+    denied: { label: "Denied", ink: "var(--color-denied)", mark: "x" },
+    banned: { label: "Banned", ink: "var(--color-banned)", mark: "x" },
+    recalled: { label: "Recalled", ink: "var(--color-recalled)" },
+    approved: { label: "Approved", ink: "var(--color-approved)", mark: "check" },
+    unknown: { label: "Not recorded", ink: "var(--color-unknown)" },
 }
 
 const FALLBACK = { name: "", caption: "", style: { bg: "#f4f4f0", text: "#1d2d6b", header: "#1d2d6b", header_style: "block" } }
