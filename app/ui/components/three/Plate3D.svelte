@@ -262,10 +262,10 @@
     {:else}
         <canvas bind:this={canvas} class="h-full w-full touch-pan-y {dragging ? 'cursor-grabbing' : 'cursor-grab'}"
             aria-label="{text} plate in 3D, drag to rotate"></canvas>
-        <div class="absolute right-2 bottom-2 flex border border-line bg-white text-sm" role="group" aria-label="Zoom">
+        <div class="absolute right-2 bottom-2 flex border border-line bg-surface text-sm" role="group" aria-label="Zoom">
             <button type="button" onclick={zoomOut} class="h-8 w-8 hover:bg-wash" aria-label="Zoom out">−</button>
             <button type="button" onclick={zoomIn} class="h-8 w-8 border-l border-line hover:bg-wash" aria-label="Zoom in">+</button>
-            <button type="button" onclick={resetView} disabled={!zoomed} class="h-8 border-l border-line px-2.5 text-xs hover:bg-wash disabled:text-muted disabled:hover:bg-white">Reset</button>
+            <button type="button" onclick={resetView} disabled={!zoomed} class="h-8 border-l border-line px-2.5 text-xs hover:bg-wash disabled:text-muted disabled:hover:bg-surface">Reset</button>
         </div>
         {#if needsMotionPermission}
             <button onclick={askMotion} class="btn absolute top-3 right-3 h-8 px-3 text-xs">
