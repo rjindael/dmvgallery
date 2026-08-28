@@ -41,7 +41,7 @@ class HomeController:
 
     def wall(self, request):
         return render("Wall", {"plates": cards(random_plates(64)), "more": lazy(lambda: cards(random_plates(64)))},
-                      title="3D Gallery")
+                      title="Gallery")
 
     def about(self, request):
         return render("About", {"overview": stats.overview()}, title="About")
