@@ -9,8 +9,16 @@
     let user = $derived(page.props.auth?.user)
     let copied = $state(false)
     let designs = $derived(eras(plate.state_code))
-    let picked = $state(null)
-    let design = $derived(eraFor(plate.state_code, plate.year, picked))
+    // pick a year and the plate redraws on whatever design was issued then
+    let pickedYear = $state(null)
+    let shownYear = $derived(pickedYear ?? plate.year ?? new Date().getFullYear())
+    let design = $derived(eraFor(plate.state_code, shownYear))
+    let yearChoices = $derived.by(() => {
+        if (designs.length < 2) return []
+        const out = []
+        for (let y = new Date().getFullYear(); y >= Math.min(...designs.map(d => d.from)); y--) out.push(y)
+        return out
+    })
 
     let agency = $derived(page.props.stateMap[plate.state_code]?.agency ?? `${plate.state.name} motor vehicle agency`)
     let outcome = $derived.by(() => {
@@ -19,7 +27,7 @@
             case "banned": return `This configuration is on the ${agency}'s list of plates that may not be issued.`
             case "recalled": return `The ${agency} issued this plate and later recalled it.`
             case "approved": return `The ${agency} reviewed this application and approved it.`
-            default: return `The records released by the ${agency} do not state the outcome of this application.`
+            default: return `The ${agency}'s records don't say how this application turned out.`
         }
     })
 
@@ -39,7 +47,7 @@
 
 <div class="page">
     <nav class="crumbs" aria-label="Breadcrumb">
-        <Link href="/plates">Records</Link> › <Link href="/states/{plate.state.slug}">{plate.state.name}</Link> › <span>{plate.text}</span>
+        <Link href="/plates">Search</Link> › <Link href="/states/{plate.state.slug}">{plate.state.name}</Link> › <span>{plate.text}</span>
     </nav>
 
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -57,18 +65,14 @@
         <div class="space-y-6">
             <section class="box bg-wash">
                 <Plate3D text={plate.text} code={plate.state_code} year={plate.year} era={design} height="h-64 sm:h-80" />
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white px-4 py-2.5 text-sm">
-                    {#if designs.length > 1}
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-2.5 text-sm">
+                    {#if yearChoices.length}
                         <label class="flex items-center gap-2 text-muted">
-                            Plate design
-                            <select class="input h-8 text-sm" value={design.slug} onchange={e => (picked = e.currentTarget.value)}>
-                                {#each designs as d (d.slug)}<option value={d.slug}>{d.name} ({d.from}–{d.to ?? "present"})</option>{/each}
+                            Plate year
+                            <select class="input h-8 text-sm" value={shownYear} onchange={e => (pickedYear = +e.currentTarget.value)}>
+                                {#each yearChoices as y}<option value={y}>{y}</option>{/each}
                             </select>
                         </label>
-                    {:else if design}
-                        <span class="text-muted">Plate design: {design.name} ({design.from}–{design.to ?? "present"})</span>
-                    {:else}
-                        <span class="text-muted">Plate design not yet available for {plate.state.name}.</span>
                     {/if}
                     <span class="text-muted">Drag to rotate. Ctrl + scroll or pinch to zoom; Shift + drag to pan.</span>
                 </div>
@@ -79,13 +83,13 @@
                 <div class="panel-body">
                     <table class="record">
                         <tbody>
-                            <tr><th scope="row">Plate configuration</th><td class="font-mono font-medium">{plate.text}</td></tr>
+                            <tr><th scope="row">Plate</th><td class="font-mono font-medium">{plate.text}</td></tr>
                             <tr><th scope="row">State</th><td><Link href="/states/{plate.state.slug}" class="link">{plate.state.name}</Link></td></tr>
                             <tr><th scope="row">Status</th><td><StatusBadge status={plate.status} /></td></tr>
-                            <tr><th scope="row">Applicant statement</th><td>{plate.customer_meaning || "Not on file"}</td></tr>
-                            <tr><th scope="row">Reviewer comment</th><td>{plate.reviewer_comments || "Not on file"}</td></tr>
+                            <tr><th scope="row">Applicant said</th><td>{plate.customer_meaning || "Not on file"}</td></tr>
+                            <tr><th scope="row">Reviewer wrote</th><td>{plate.reviewer_comments || "Not on file"}</td></tr>
                             <tr><th scope="row">Reason</th><td>{plate.reason ? `${plate.reason}${plate.reason_code ? ` (code ${plate.reason_code})` : ""}` : "Not on file"}</td></tr>
-                            <tr><th scope="row">Date of application</th><td>{plate.requested_on ? date(plate.requested_on) : plate.year ? plate.year : "Not on file"}</td></tr>
+                            <tr><th scope="row">Applied</th><td>{plate.requested_on ? date(plate.requested_on) : plate.year ? plate.year : "Not on file"}</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -94,17 +98,17 @@
             {#if crowd && (plate.status === "approved" || plate.status === "denied")}
                 {@const pct = Math.round((crowd.denied / crowd.guesses) * 100)}
                 <section class="panel">
-                    <div class="panel-head">Review Exercise Results</div>
+                    <div class="panel-head">What Players Decided</div>
                     <div class="panel-body">
                         <div class="flex h-3 overflow-hidden bg-soft" role="img" aria-label="{pct}% would deny, {100 - pct}% would approve">
-                            <div class="bg-[#257de0]" style="width: {pct}%"></div>
-                            <div class="ml-[2px] flex-1 bg-[#00b894]"></div>
+                            <div class="bg-series-1" style="width: {pct}%"></div>
+                            <div class="ml-[2px] flex-1 bg-series-3"></div>
                         </div>
                         <div class="mt-2 flex justify-between text-sm">
-                            <span><span class="mr-1.5 inline-block size-2.5 bg-[#257de0]"></span>Deny: {pct}%</span>
-                            <span><span class="mr-1.5 inline-block size-2.5 bg-[#00b894]"></span>Approve: {100 - pct}%</span>
+                            <span><span class="mr-1.5 inline-block size-2.5 bg-series-1"></span>Deny: {pct}%</span>
+                            <span><span class="mr-1.5 inline-block size-2.5 bg-series-3"></span>Approve: {100 - pct}%</span>
                         </div>
-                        <p class="mt-1 text-sm text-muted">Based on {crowd.guesses.toLocaleString()} responses.</p>
+                        <p class="mt-1 text-sm text-muted">From {crowd.guesses.toLocaleString()} votes in the review game.</p>
                     </div>
                 </section>
             {/if}
@@ -115,11 +119,11 @@
                 {#if user}
                     <button onclick={() => router.post(`/plates/${plate.id}/favorite`, {}, { preserveScroll: true })}
                         class="btn {favorite ? 'btn-primary' : ''}" aria-pressed={favorite}>
-                        {favorite ? "Saved" : "Save this record"}
+                        {favorite ? "Saved" : "Save"}
                     </button>
                 {/if}
                 <button onclick={share} class="btn">{copied ? "Link copied" : "Share link"}</button>
-                <Link href="/check?q={encodeURIComponent(plate.text)}&state={plate.state_code}" class="btn">Look up similar configurations</Link>
+                <Link href="/check?q={encodeURIComponent(plate.text)}&state={plate.state_code}" class="btn">Check similar plates</Link>
             </div>
 
             {#if plate.source}
@@ -145,9 +149,9 @@
 
     {#if elsewhere.length}
         <section class="mt-10">
-            <h2 class="h2">Other Records With This Configuration</h2>
+            <h2 class="h2">Same Plate, Other Records</h2>
             <p class="-mt-1 mb-3 text-sm text-muted">
-                The same characters appear in {elsewhere.length === 24 ? "at least 24" : elsewhere.length} other {elsewhere.length === 1 ? "record" : "records"}.
+                These exact letters show up in {elsewhere.length === 24 ? "at least 24" : elsewhere.length} other {elsewhere.length === 1 ? "record" : "records"}.
             </p>
             <PlateGrid plates={elsewhere} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" story={false} />
         </section>
@@ -155,7 +159,7 @@
 
     {#if similar.length}
         <section class="mt-10">
-            <h2 class="h2">Similar Configurations</h2>
+            <h2 class="h2">Similar Plates</h2>
             <PlateGrid plates={similar} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" />
         </section>
     {/if}
