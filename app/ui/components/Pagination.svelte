@@ -18,7 +18,7 @@
         {/if}
         {#each pages as p, i}
             {#if i > 0 && p - pages[i - 1] > 1}<span class="px-1 text-muted">…</span>{/if}
-            <Link href={href(p)} class="{cell} {p === page ? 'border-link bg-link text-white' : 'border-line text-link hover:border-link'}" aria-current={p === page ? "page" : null}>
+            <Link href={href(p)} class="{cell} {p === page ? 'border-link bg-link text-on-link' : 'border-line text-link hover:border-link'}" aria-current={p === page ? "page" : null}>
                 {p.toLocaleString()}
             </Link>
         {/each}
