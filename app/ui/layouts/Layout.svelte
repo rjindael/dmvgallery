@@ -1,20 +1,23 @@
 <script>
     import { Link, page, router } from "circus"
+    import { theme, toggleTheme } from "../lib/theme.svelte.js"
 
     let { children } = $props()
     let user = $derived(page.props.auth?.user)
     let flash = $derived(page.props.flash ?? {})
     let menu = $state(false)
     let q = $state("")
+    let code = $state("")
+    let states = $derived(Object.values(page.props.stateMap ?? {}).filter(s => s.count > 0))
 
     const nav = [
-        ["/plates", "Search Records"],
-        ["/states", "States"],
-        ["/check", "Plate Lookup"],
-        ["/play", "Review Exercise"],
+        ["/plates", "Search"],
+        ["/states", "Map"],
+        ["/check", "Lookup"],
         ["/stats", "Statistics"],
-        ["/wall", "3D Gallery"],
         ["/sources", "Sources"],
+        ["/wall", "Gallery"],
+        ["/play", "Review Game"],
     ]
 
     function active(href) {
@@ -24,7 +27,7 @@
     function search(e) {
         e.preventDefault()
         if (!q.trim()) return
-        router.get("/plates", { q: q.trim() })
+        router.get("/plates", { q: q.trim(), state: code })
         q = ""
         menu = false
     }
@@ -45,10 +48,17 @@
                 </svg>
                 <span class="text-2xl font-light tracking-[.01em]">DMV Gallery</span>
             </Link>
-            <form onsubmit={search} class="ml-auto hidden md:block" role="search">
-                <input bind:value={q} type="search" placeholder="Search plate records" aria-label="Search plate records"
-                    class="h-9 w-64 border border-[#555] bg-black px-3 text-sm text-white placeholder:text-[#999] focus:border-white focus:outline-none" />
+            <form onsubmit={search} class="ml-auto hidden md:flex" role="search">
+                <select bind:value={code} aria-label="State" class="h-9 w-36 border border-r-0 border-[#555] bg-black px-2 text-sm text-white focus:border-white focus:outline-none">
+                    <option value="">All states</option>
+                    {#each states as s}<option value={s.code}>{s.name}</option>{/each}
+                </select>
+                <input bind:value={q} type="search" placeholder="Search plate" aria-label="Search plate"
+                    class="h-9 w-52 border border-[#555] bg-black px-3 text-sm text-white placeholder:text-[#999] focus:border-white focus:outline-none" />
             </form>
+            <button onclick={toggleTheme} class="hidden border border-[#555] px-3 py-1.5 text-sm hover:border-white md:block" aria-pressed={theme.dark}>
+                {theme.dark ? "☀ Light" : "☾ Dark"}
+            </button>
             <div class="hidden items-center gap-4 text-sm md:flex">
                 {#if user}
                     <Link href="/favorites" class="text-white no-underline hover:underline">Saved plates</Link>
@@ -74,13 +84,18 @@
 
     {#if menu}
         <nav class="border-b border-line bg-wash px-4 pb-3 lg:hidden" aria-label="Main">
-            <form onsubmit={search} class="pt-3 md:hidden" role="search">
-                <input bind:value={q} type="search" placeholder="Search plate records" aria-label="Search plate records" class="input w-full" />
+            <form onsubmit={search} class="flex pt-3 md:hidden" role="search">
+                <select bind:value={code} aria-label="State" class="input w-32 border-r-0">
+                    <option value="">All states</option>
+                    {#each states as s}<option value={s.code}>{s.name}</option>{/each}
+                </select>
+                <input bind:value={q} type="search" placeholder="Search plate" aria-label="Search plate" class="input min-w-0 flex-1" />
             </form>
             <div class="mt-2 grid">
                 {#each nav as [href, label]}
                     <Link {href} class="border-b border-soft py-2 no-underline {active(href) ? 'font-medium text-heading' : 'text-link'}">{label}</Link>
                 {/each}
+                <button class="border-b border-soft py-2 text-left text-link" onclick={toggleTheme}>{theme.dark ? "Light mode" : "Dark mode"}</button>
                 {#if user}
                     <Link href="/favorites" class="border-b border-soft py-2 text-link no-underline">Saved plates</Link>
                     <button class="py-2 text-left text-link" onclick={() => router.post("/logout")}>Sign out</button>
@@ -93,7 +108,7 @@
 
     {#if flash.success || flash.error}
         <div class="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6">
-            <div class="border-l-4 px-4 py-2.5 text-sm {flash.error ? 'border-denied bg-[#fbeaea] text-[#7a0010]' : 'border-approved bg-[#eef5e6] text-[#33520f]'}" role="status">
+            <div class="border-l-4 px-4 py-2.5 text-sm {flash.error ? 'border-denied bg-denied-wash text-ink' : 'border-approved bg-approved-wash text-ink'}" role="status">
                 {flash.success || flash.error}
             </div>
         </div>

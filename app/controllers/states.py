@@ -10,7 +10,7 @@ from srv.view import render
 
 class StateController:
     def index(self, request):
-        return render("States/Index", {"states": stats.by_state()}, title="States")
+        return render("States/Index", {"states": stats.by_state()}, title="Map")
 
     def show(self, request, slug):
         state = State.where("slug", slug).first()
