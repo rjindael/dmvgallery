@@ -10,6 +10,6 @@
     {#if plates.length}
         <div class="mt-6"><PlateGrid {plates} /></div>
     {:else}
-        <p class="mt-3">You have not saved any records. Use "Save this record" on a record page to add it here. <Link href="/plates" class="link">Search records</Link>.</p>
+        <p class="mt-3">You haven't saved any plates yet. Use the Save button on any plate's page. <Link href="/plates" class="link">Search plates</Link>.</p>
     {/if}
 </div>
