@@ -33,14 +33,14 @@
 
 <div class="page">
     <div class="flex flex-wrap items-end justify-between gap-4">
-        <h1 class="title">Search Records</h1>
-        <a href="/plates/random{f.story ? '?story=1' : ''}" class="btn">Open a random record</a>
+        <h1 class="title">Search</h1>
+        <a href="/plates/random{f.story ? '?story=1' : ''}" class="btn">Random plate</a>
     </div>
 
     <div class="mt-5 grid gap-3 border border-line bg-wash p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
         <label class="label">
             Search
-            <input type="search" bind:value={f.q} oninput={typed} placeholder="Plate text, statement or comment" class="input w-full" />
+            <input type="search" bind:value={f.q} oninput={typed} placeholder="Plate, explanation or comment" class="input w-full" />
         </label>
         <label class="label">
             State
@@ -66,7 +66,7 @@
         <label class="label">
             Sort by
             <select class="input w-full" bind:value={f.sort} onchange={() => apply()}>
-                <option value="featured">Statements first</option>
+                <option value="featured">Explanations first</option>
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>
                 <option value="az">Plate text (A–Z)</option>
@@ -75,7 +75,7 @@
         <div class="flex flex-wrap items-center gap-x-6 gap-y-2 sm:col-span-2 lg:col-span-5">
             <label class="flex items-center gap-2 text-sm text-ink">
                 <input type="checkbox" bind:checked={f.story} onchange={() => apply()} class="size-4 accent-link" />
-                Only records with an applicant statement or reviewer comment
+                Only plates with an explanation or reviewer comment
             </label>
             {#if filters.q || filters.state || filters.status || filters.year || filters.story}
                 <button class="text-sm text-link hover:underline" onclick={() => apply({ q: "", state: "", status: "", year: 0, story: false })}>Clear filters</button>

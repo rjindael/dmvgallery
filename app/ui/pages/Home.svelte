@@ -23,13 +23,13 @@
 <div class="page">
     <h1 class="title">Personalized License Plate Records</h1>
     <p class="lede">
-        A searchable archive of {overview.plates.toLocaleString()} personalized license plate applications and restricted configurations
-        released by {overview.states} state motor vehicle agencies in response to public records requests.
+        {overview.plates.toLocaleString()} personalized license plates that {overview.states} states rejected, banned or flagged for review,
+        collected from public records requests.
     </p>
 
     <form onsubmit={search} class="mt-6 grid gap-3 sm:grid-cols-[1fr_14rem_auto]" role="search">
         <label class="label">
-            Plate text, applicant statement or reviewer comment
+            Plate, explanation or reviewer comment
             <input bind:value={q} type="search" class="input w-full" placeholder="e.g. L8R G8R" />
         </label>
         <label class="label">
@@ -46,7 +46,7 @@
         <StatTile label="Records on file" value={overview.plates} />
         <StatTile label="Denied applications" value={overview.denied} />
         <StatTile label="Banned" value={overview.banned} />
-        <StatTile label="Records with applicant or reviewer statements" value={overview.stories} />
+        <StatTile label="Records with explanations" value={overview.stories} />
     </section>
 
     <div class="mt-8 grid gap-6 lg:grid-cols-[3fr_2fr]">
@@ -57,7 +57,7 @@
 
         {#if featured}
             <section class="panel">
-                <div class="panel-head"><span>Featured Record</span><Link href="/plates/{featured.id}">Full record</Link></div>
+                <div class="panel-head"><span>Random Record</span><Link href="/plates/{featured.id}">Full record</Link></div>
                 <div class="panel-body">
                     <div class="mx-auto max-w-xs"><Plate text={featured.text} code={featured.state_code} year={featured.year} /></div>
                     <table class="record mt-4">
@@ -65,8 +65,8 @@
                             <tr><th scope="row">Plate</th><td class="font-mono font-medium">{featured.text}</td></tr>
                             <tr><th scope="row">State</th><td>{featuredState.name}{featured.year ? `, ${featured.year}` : ""}</td></tr>
                             <tr><th scope="row">Status</th><td><StatusBadge status={featured.status} /></td></tr>
-                            {#if featured.customer_meaning}<tr><th scope="row">Applicant statement</th><td>{featured.customer_meaning}</td></tr>{/if}
-                            {#if featured.reviewer_comments}<tr><th scope="row">Reviewer comment</th><td>{featured.reviewer_comments}</td></tr>{/if}
+                            {#if featured.customer_meaning}<tr><th scope="row">Applicant said</th><td>{featured.customer_meaning}</td></tr>{/if}
+                            {#if featured.reviewer_comments}<tr><th scope="row">Reviewer wrote</th><td>{featured.reviewer_comments}</td></tr>{/if}
                         </tbody>
                     </table>
                 </div>
@@ -77,7 +77,7 @@
     {#if stories.length}
         <section class="mt-10">
             <div class="flex items-baseline justify-between gap-4">
-                <h2 class="h2">Applications with Statements on File</h2>
+                <h2 class="h2">Applications with Explanations</h2>
                 <Link href="/plates?story=1" class="link text-sm">View all</Link>
             </div>
             <PlateGrid plates={stories} cols="sm:grid-cols-2 lg:grid-cols-3" />
@@ -86,11 +86,11 @@
 
     {#if patterns.length}
         <section class="mt-10">
-            <h2 class="h2">Frequently Restricted Character Strings</h2>
-            <p class="-mt-1 mb-3 text-sm text-muted">Strings that appear most often in denied applications and do-not-issue lists.</p>
+            <h2 class="h2">Most Common Rejected Combinations</h2>
+            <p class="-mt-1 mb-3 text-sm text-muted">The letters and numbers that turn up most often in denied and banned plates.</p>
             <div class="overflow-x-auto">
                 <table class="table">
-                    <thead><tr><th>String</th><th class="text-right">Records</th><th class="text-right">States</th></tr></thead>
+                    <thead><tr><th>Combination</th><th class="text-right">Records</th><th class="text-right">States</th></tr></thead>
                     <tbody>
                         {#each patterns as p}
                             <tr>
@@ -108,8 +108,8 @@
     {#if fresh.length}
         <section class="mt-10">
             <div class="flex items-baseline justify-between gap-4">
-                <h2 class="h2">Random Selection</h2>
-                <Link href="/wall" class="link text-sm">Open the 3D gallery</Link>
+                <h2 class="h2">Random Plates</h2>
+                <Link href="/wall" class="link text-sm">Open the gallery</Link>
             </div>
             <PlateGrid plates={fresh.slice(0, 8)} story={false} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" />
         </section>
