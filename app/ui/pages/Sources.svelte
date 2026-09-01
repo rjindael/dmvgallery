@@ -18,9 +18,9 @@
 <div class="page">
     <h1 class="title">Sources</h1>
     <p class="lede">
-        {sources.length} public records releases containing {total.toLocaleString()} records. Most were obtained by journalists and by
-        requesters on <a href="https://www.muckrock.com" class="link">MuckRock</a>. Each release is downloaded and verified weekly, and
-        the original files are linked below.
+        {sources.length} public records releases, {total.toLocaleString()} plates in all. Most came from reporters and
+        <a href="https://www.muckrock.com" class="link">MuckRock</a> users who filed requests with their state. Every release is
+        re-downloaded weekly, and the original files are linked below.
     </p>
 
     <nav class="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="States">
@@ -35,19 +35,19 @@
                 </h2>
                 <div class="space-y-3">
                     {#each list as s}
-                        <article id={s.slug} class="box scroll-mt-4 p-4 target:border-link target:bg-[#f5f9fd]">
+                        <article id={s.slug} class="box scroll-mt-4 p-4 target:border-link target:bg-highlight">
                             <div class="flex flex-wrap items-baseline justify-between gap-2">
                                 <h3 class="font-medium text-heading">{s.title}</h3>
                                 <span class="text-sm">{s.rows_count.toLocaleString()} records</span>
                             </div>
                             {#if s.description}<p class="mt-1 text-sm">{s.description}</p>{/if}
                             <p class="mt-1 text-sm text-muted">
-                                {s.provenance}{s.years ? ` · ${s.years}` : ""} · {s.format.toUpperCase()}{s.fetched_at ? ` · Last verified ${new Date(s.fetched_at).toLocaleDateString(undefined, { dateStyle: "medium" })}` : ""}
+                                {s.provenance}{s.years ? ` · ${s.years}` : ""} · {s.format.toUpperCase()}{s.fetched_at ? ` · Checked ${new Date(s.fetched_at).toLocaleDateString(undefined, { dateStyle: "medium" })}` : ""}
                             </p>
                             <ul class="mt-2 flex flex-wrap gap-x-5 text-sm">
                                 {#if s.url}<li><a href={s.url} class="link" rel="noopener">Original file</a></li>{/if}
                                 {#if s.page_url}<li><a href={s.page_url} class="link" rel="noopener">Records request</a></li>{/if}
-                                <li><Link href="/plates?state={s.state_code}" class="link">Search these records</Link></li>
+                                <li><Link href="/plates?state={s.state_code}" class="link">Browse</Link></li>
                             </ul>
                         </article>
                     {/each}

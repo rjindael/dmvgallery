@@ -35,10 +35,10 @@
 <svelte:window onkeydown={keys} />
 
 <div class="page max-w-3xl">
-    <h1 class="title">Review Exercise</h1>
+    <h1 class="title">Review Game</h1>
     <p class="lede">
-        Each item is a real application, shown with the applicant's stated meaning. Decide whether you would approve or deny it, then
-        compare your decision with the agency's.
+        These are real applications, along with what the applicant said the plate means. Decide whether you'd approve or deny each one,
+        then see what the state actually did.
     </p>
 
     <dl class="mt-4 flex flex-wrap gap-x-8 gap-y-1 border-y border-line py-2 text-sm">
@@ -48,7 +48,7 @@
     </dl>
 
     {#if mode === "done"}
-        <p class="mt-8">You have reviewed every application with a statement on file. <Link href="/plates?story=1" class="link">Browse these records</Link>.</p>
+        <p class="mt-8">You've gone through every application with an explanation. <Link href="/plates?story=1" class="link">Browse them here</Link>.</p>
     {:else if plate}
         <section class="panel mt-6">
             <div class="panel-head">Application · {info.name}{plate.year ? `, ${plate.year}` : ""}</div>
@@ -56,12 +56,12 @@
                 <div class="mx-auto max-w-sm"><Plate text={plate.text} code={plate.state_code} year={plate.year} /></div>
                 <table class="record mt-5">
                     <tbody>
-                        <tr><th scope="row">Requested configuration</th><td class="font-mono font-medium">{plate.text}</td></tr>
-                        <tr><th scope="row">Applicant statement</th><td>{plate.customer_meaning}</td></tr>
+                        <tr><th scope="row">Requested plate</th><td class="font-mono font-medium">{plate.text}</td></tr>
+                        <tr><th scope="row">Applicant said</th><td>{plate.customer_meaning}</td></tr>
                         {#if mode === "reveal"}
                             <tr><th scope="row">Your decision</th><td>{guess.denied ? "Deny" : "Approve"}</td></tr>
                             <tr><th scope="row">Agency decision</th><td><StatusBadge status={plate.status} /></td></tr>
-                            {#if plate.reviewer_comments}<tr><th scope="row">Reviewer comment</th><td>{plate.reviewer_comments}</td></tr>{/if}
+                            {#if plate.reviewer_comments}<tr><th scope="row">Reviewer wrote</th><td>{plate.reviewer_comments}</td></tr>{/if}
                             {#if plate.reason}<tr><th scope="row">Reason</th><td>{plate.reason}</td></tr>{/if}
                         {/if}
                     </tbody>
@@ -74,30 +74,30 @@
                     </div>
                     <p class="mt-2 text-center text-xs text-muted">Keyboard: A or ← to approve, D or → to deny.</p>
                 {:else}
-                    <p class="mt-4 border-l-4 px-3 py-2 {guess.correct ? 'border-approved bg-[#eef5e6]' : 'border-denied bg-[#fbeaea]'}" role="status">
+                    <p class="mt-4 border-l-4 px-3 py-2 {guess.correct ? 'border-approved bg-approved-wash' : 'border-denied bg-denied-wash'}" role="status">
                         {#if guess.correct}
-                            Your decision matches the {agency}'s.
+                            You made the same call as the {agency}.
                         {:else}
-                            Your decision does not match. The {agency} {plate.status === "denied" ? "denied" : "approved"} this application.
+                            The {agency} {plate.status === "denied" ? "denied" : "approved"} this one.
                         {/if}
                     </p>
                     {#if crowd?.guesses}
                         {@const pct = Math.round((crowd.denied / crowd.guesses) * 100)}
                         <p class="mt-3 text-sm text-muted">
-                            {pct}% of {crowd.guesses.toLocaleString()} participants chose to deny this application.
+                            {pct}% of {crowd.guesses.toLocaleString()} players would have denied it.
                         </p>
                     {/if}
                     <div class="mt-5 flex flex-wrap gap-2">
                         <button onclick={next} class="btn btn-primary">Next application</button>
-                        <Link href="/plates/{plate.id}" class="btn">View full record</Link>
+                        <Link href="/plates/{plate.id}" class="btn">Full record</Link>
                     </div>
                 {/if}
             </div>
         </section>
         {#if players?.guesses}
             <p class="mt-4 text-sm text-muted">
-                {players.players.toLocaleString()} participants have submitted {players.guesses.toLocaleString()} decisions, {players.accuracy}% of
-                which matched the agency.{#if accuracy !== null} Your rate is {accuracy}%.{/if}
+                {players.players.toLocaleString()} people have made {players.guesses.toLocaleString()} calls so far and matched the state
+                {players.accuracy}% of the time.{#if accuracy !== null} You're at {accuracy}%.{/if}
             </p>
         {/if}
     {/if}
