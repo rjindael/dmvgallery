@@ -13,7 +13,7 @@
 </script>
 
 <div class="page">
-    <nav class="crumbs" aria-label="Breadcrumb"><Link href="/states">States</Link> › <span>{state.name}</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><Link href="/states">Map</Link> › <span>{state.name}</span></nav>
 
     <div class="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
         <div>
@@ -21,25 +21,24 @@
             {#if agency}<p class="text-muted">Issuing agency: {agency}</p>{/if}
             {#if state.plates}
                 <p class="mt-3">
-                    {state.plates.toLocaleString()} records on file{state.first_year ? `, covering ${state.first_year}${state.last_year !== state.first_year ? ` to ${state.last_year}` : ""}` : ""}.
+                    {state.plates.toLocaleString()} records on file{state.first_year ? (state.last_year !== state.first_year ? ` from ${state.first_year} to ${state.last_year}` : ` from ${state.first_year}`) : ""}.
                 </p>
                 <div class="mt-4 flex flex-wrap gap-2">
                     <Link href="/plates?state={state.code}" class="btn btn-primary">Search {state.name} records</Link>
-                    <Link href="/check?state={state.code}" class="btn">Plate lookup</Link>
+                    <Link href="/check?state={state.code}" class="btn">Lookup</Link>
                 </div>
             {:else}
                 <p class="mt-3">No records are on file for {state.name}.</p>
                 {#if missing}<p class="mt-2 text-muted">{missing}</p>{/if}
                 <p class="mt-2 text-muted">
-                    Public records responses that include denied or restricted plates can be submitted through the
-                    <a href="https://github.com/rjindael/dmvgallery/issues" class="link">project's issue tracker</a>.
+                    If you've gotten records from {state.name}, you can
+                    <a href="https://github.com/rjindael/dmvgallery/issues" class="link">send them in on GitHub</a>.
                 </p>
             {/if}
         </div>
         {#if designs.length}
             <figure>
                 <Plate text={plates[0]?.text ?? state.code} code={state.code} year={plates[0]?.year} />
-                <figcaption class="mt-1 text-center text-xs text-muted">{designs.map(d => `${d.name}, ${d.from}–${d.to ?? "present"}`).join("; ")}</figcaption>
             </figure>
         {/if}
     </div>
@@ -52,7 +51,7 @@
             <StatTile label="Recalled" value={state.recalled} />
         </section>
 
-        <div class="mt-8 grid gap-6 lg:grid-cols-2">
+        <div class="mt-8 grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
             {#if years.length > 1}
                 <section class="panel">
                     <div class="panel-head">Records by Year</div>
@@ -71,14 +70,14 @@
 
         {#if stories.length}
             <section class="mt-10">
-                <h2 class="h2">Records With Statements on File</h2>
+                <h2 class="h2">Plates with Explanations</h2>
                 <PlateGrid plates={stories} cols="sm:grid-cols-2 lg:grid-cols-3" />
             </section>
         {/if}
 
         <section class="mt-10">
             <div class="flex items-baseline justify-between gap-4">
-                <h2 class="h2">Sample Records</h2>
+                <h2 class="h2">More Plates</h2>
                 <Link href="/plates?state={state.code}" class="link text-sm">All {state.name} records</Link>
             </div>
             <PlateGrid {plates} story={false} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" />
@@ -90,7 +89,7 @@
             <h2 class="h2">Sources</h2>
             <div class="overflow-x-auto">
                 <table class="table">
-                    <thead><tr><th>Release</th><th>Obtained by</th><th class="text-right">Records</th></tr></thead>
+                    <thead><tr><th>Release</th><th>From</th><th class="text-right">Records</th></tr></thead>
                     <tbody>
                         {#each sources as s}
                             <tr>

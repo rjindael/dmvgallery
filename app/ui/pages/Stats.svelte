@@ -18,7 +18,7 @@
     <section class="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5" aria-label="Totals">
         <StatTile label="Records" value={overview.plates} />
         <StatTile label="States" value={overview.states} />
-        <StatTile label="Source releases" value={overview.sources} />
+        <StatTile label="Releases" value={overview.sources} />
         <StatTile label="Denied" value={overview.denied} />
         <StatTile label="Banned" value={overview.banned} />
     </section>
@@ -39,7 +39,7 @@
                 <div class="panel-head">Records by Year</div>
                 <div class="panel-body">
                     <YearColumns {years} />
-                    <p class="mt-2 text-xs text-muted">Includes only records with a known year. Large single-year totals reflect states that released a complete list at once.</p>
+                    <p class="mt-2 text-xs text-muted">Only records with a known year are counted. Big single-year spikes are states that released their whole list at once.</p>
                 </div>
             </section>
         </div>
@@ -47,18 +47,18 @@
 
     <div class="mt-6 grid gap-6 lg:grid-cols-2">
         <section class="panel">
-            <div class="panel-head">Most Frequently Restricted Strings</div>
+            <div class="panel-head">Most Common Rejected Combinations</div>
             <div class="panel-body">
-                <p class="mb-3 text-sm text-muted">Number of denied or do-not-issue records containing each string.</p>
-                <Bars rows={patterns.map(p => ({ label: p.pat, value: p.plates, href: `/plates?q=${encodeURIComponent(p.pat)}`, note: `Found in ${p.states} states` }))} color={SERIES[1]} />
+                <p class="mb-3 text-sm text-muted">How many denied or banned plates contain each combination.</p>
+                <Bars rows={patterns.map(p => ({ label: p.pat, value: p.plates, href: `/plates?q=${encodeURIComponent(p.pat)}`, note: `In ${p.states} states` }))} color={SERIES[1]} />
             </div>
         </section>
         <div class="space-y-6">
             {#if approval.length}
                 <section class="panel">
-                    <div class="panel-head">California Approval Rate by Review Reason</div>
+                    <div class="panel-head">How Often California Approved Flagged Plates</div>
                     <div class="panel-body">
-                        <p class="mb-3 text-sm text-muted">Share of applications flagged for review that the California review committee approved, by the reason they were flagged.</p>
+                        <p class="mb-3 text-sm text-muted">Of the applications California flagged for review, the share its review committee approved anyway, by why they were flagged.</p>
                         <Bars rows={approval.map(a => ({ label: a.reason || `Code ${a.reason_code}`, value: Number(a.approved_pct), note: `${a.plates.toLocaleString()} reviewed` }))}
                             color={SERIES[2]} format={v => v.toFixed(1)} unit="%" />
                     </div>
@@ -77,10 +77,10 @@
 
     {#if everywhere.length}
         <section class="mt-8">
-            <h2 class="h2">Configurations Restricted in the Most States</h2>
+            <h2 class="h2">Rejected in the Most States</h2>
             <div class="overflow-x-auto">
                 <table class="table">
-                    <thead><tr><th>Configuration</th><th class="text-right">States</th><th>Where</th></tr></thead>
+                    <thead><tr><th>Plate</th><th class="text-right">States</th><th>Where</th></tr></thead>
                     <tbody>
                         {#each everywhere as e}
                             <tr>
@@ -97,10 +97,10 @@
 
     {#if players?.guesses}
         <section class="mt-8">
-            <h2 class="h2">Review Exercise</h2>
+            <h2 class="h2">Review Game</h2>
             <p>
-                {players.players.toLocaleString()} participants have submitted {players.guesses.toLocaleString()} decisions. {players.accuracy}% matched
-                the agency's decision. <Link href="/play" class="link">Take the review exercise</Link>.
+                {players.players.toLocaleString()} people have made {players.guesses.toLocaleString()} calls and matched the state
+                {players.accuracy}% of the time. <Link href="/play" class="link">Try it yourself</Link>.
             </p>
         </section>
     {/if}
