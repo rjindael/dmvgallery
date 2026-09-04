@@ -39,7 +39,7 @@ class GameController:
                     "guess": {"denied": guess.denied, "correct": guess.correct},
                     "crowd": {"guesses": plate.guesses_count, "denied": plate.guesses_denied},
                     "score": score(request.session),
-                }, title="Review Exercise")
+                }, title="Review Game")
 
         q = playable().where_raw(
             "NOT EXISTS (SELECT 1 FROM guesses g WHERE g.plate_id = plates.id AND g.session_id = %s)", sid
@@ -50,14 +50,14 @@ class GameController:
             )
         plate = q.in_random_order().first()
         if plate is None:
-            return render("Play", {"mode": "done", "score": score(request.session)}, title="Review Exercise")
+            return render("Play", {"mode": "done", "score": score(request.session)}, title="Review Game")
         shown = {k: v for k, v in plate.to_dict().items() if k not in HIDDEN_UNTIL_GUESSED}
         return render("Play", {
             "mode": "guess",
             "plate": shown,
             "score": score(request.session),
             "players": lambda: stats.players(),
-        }, title="Review Exercise")
+        }, title="Review Game")
 
     def guess(self, request, plate: Plate):
         if plate.status not in ("approved", "denied") or not plate.customer_meaning:
