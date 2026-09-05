@@ -235,6 +235,15 @@ class Request:
             return None
         return path + (f"?{parts.query}" if parts.query else "")
 
+    def paginate(self, query, per_page=15, max_per_page=100, name="page"):
+        """query.paginate() with ?page= (and ?per_page=) read off the request, clamped."""
+        page = self.int(name, 1, min=1)
+        size = self.int("per_page", per_page, min=1, max=max_per_page)
+        if isinstance(query, (list, tuple)):
+            from srv.db.query import Paginator
+            return Paginator.from_list(query, page, size)
+        return query.paginate(page, size)
+
     def validate(self, rules, messages=None):
         from srv.validation import validate
         return validate(self.input(), rules, messages)
