@@ -7,6 +7,7 @@ export { page, navigation } from "./state.svelte.js"
 export { router, link, visit, prefetch } from "./router.js"
 export { useForm } from "./form.svelte.js"
 export { default as Link } from "./Link.svelte"
+export { default as Pagination } from "./Pagination.svelte"
 
 /**
  * createApp({
