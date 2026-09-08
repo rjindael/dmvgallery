@@ -50,9 +50,37 @@ class Paginator:
         self.per_page = per_page
         self.last_page = max(1, math.ceil(total / per_page)) if per_page else 1
 
+    @classmethod
+    def from_list(cls, items, page=1, per_page=15):
+        """Paginate something that's already in memory."""
+        items = list(items)
+        page = max(1, int(page or 1))
+        start = (page - 1) * per_page
+        return cls(items[start:start + per_page], len(items), page, per_page)
+
     @property
     def has_more(self):
         return self.page < self.last_page
+
+    @property
+    def first_item(self):
+        return (self.page - 1) * self.per_page + 1 if self.items else 0
+
+    @property
+    def last_item(self):
+        return self.first_item + len(self.items) - 1 if self.items else 0
+
+    def pages(self, window=2):
+        """Page numbers to show: the ends plus a window around the current page, None where there's a gap."""
+        keep = {1, self.last_page, *range(self.page - window, self.page + window + 1)}
+        out = []
+        for n in sorted(p for p in keep if 1 <= p <= self.last_page):
+            if out and n - out[-1] > 2:
+                out.append(None)
+            elif out and n - out[-1] == 2:
+                out.append(n - 1)  # a gap of one page isn't worth a "..."
+            out.append(n)
+        return out
 
     def __iter__(self):
         return iter(self.items)
@@ -67,6 +95,9 @@ class Paginator:
             "page": self.page,
             "per_page": self.per_page,
             "last_page": self.last_page,
+            "from": self.first_item,
+            "to": self.last_item,
+            "pages": self.pages(),
         }
 
 
