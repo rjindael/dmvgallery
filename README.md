@@ -139,6 +139,29 @@ Plate.with_count("votes").get()  # votes_count
 
 The query builder is usable on its own too: `table("plates").where(...).upsert(...)`. It has keyset `chunk()`, `estimate()` (planner row counts, for huge tables), jsonb containment, full text search and `COPY` bulk loading.
 
+### Pagination
+
+```python
+def index(request):
+    plates = request.paginate(Plate.denied().latest(), per_page=24)   # reads ?page= and ?per_page=
+    return render("Plates/Index", {"plates": plates})
+```
+
+`request.paginate` also takes a plain list. The paginator serializes with `data`, `total`, `from`, `to`, `last_page` and a `pages` window (`[1, None, 8, 9, 10, None, 20]`). On the Svelte side:
+
+```svelte
+<script>
+    import { Pagination } from "circus"
+    let { plates } = $props()
+</script>
+
+<Pagination paginator={plates} />
+<!-- a second list on the same page: its own query param, and reload only that prop -->
+<Pagination paginator={comments} param="comments_page" only={["comments"]} preserveScroll />
+```
+
+Pass an `item` snippet to render the links yourself.
+
 ### Migrations
 
 ```python
