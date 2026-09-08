@@ -66,3 +66,30 @@ def test_bad_operator():
     import pytest
     with pytest.raises(ValueError):
         Query("t").where("a", "; drop", 1)
+
+
+def test_paginator_page_window():
+    from srv.db.query import Paginator
+    p = Paginator(list(range(15)), 300, 10, 15)
+    assert p.last_page == 20
+    assert p.pages() == [1, None, 8, 9, 10, 11, 12, None, 20]
+    assert (p.first_item, p.last_item) == (136, 150)
+    # a single missing page gets filled in instead of shown as a gap
+    assert Paginator([], 60, 4, 15).pages() == [1, 2, 3, 4]
+    d = Paginator(["a"], 1, 1, 15).to_dict()
+    assert d["pages"] == [1] and d["from"] == 1 and d["to"] == 1
+
+
+def test_paginate_a_list():
+    from srv.db.query import Paginator
+    p = Paginator.from_list("abcdefg", page=3, per_page=3)
+    assert p.items == ["g"] and p.total == 7 and p.last_page == 3
+
+
+def test_request_paginate_clamps_input():
+    from srv.http.request import Request
+    r = Request({"REQUEST_METHOD": "GET", "QUERY_STRING": "page=-4&per_page=9999"})
+    p = r.paginate(list(range(250)), per_page=10, max_per_page=50)
+    assert p.page == 1 and p.per_page == 50 and len(p) == 50
+    r = Request({"REQUEST_METHOD": "GET", "QUERY_STRING": "page=abc"})
+    assert r.paginate(list(range(5))).page == 1
