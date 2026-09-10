@@ -9,8 +9,6 @@
 
     let f = $state(untrack(() => ({ ...filters })))
     let states = $derived(Object.values(page.props.stateMap).filter(s => s.count > 0))
-    let first = $derived((plates.page - 1) * plates.per_page + 1)
-    let last = $derived(Math.min(plates.total, plates.page * plates.per_page))
 
     function apply(changes = {}) {
         Object.assign(f, changes)
@@ -18,11 +16,6 @@
         router.get("/plates", data, { preserveState: true, preserveScroll: true })
     }
 
-    function href(p) {
-        const u = new URL(page.url, "http://x")
-        u.searchParams.set("page", p)
-        return u.pathname + u.search
-    }
 
     let timer
     function typed() {
@@ -85,7 +78,7 @@
 
     <p class="mt-5 mb-3 text-sm text-muted" aria-live="polite">
         {#if plates.total}
-            Showing {first.toLocaleString()}–{last.toLocaleString()} of {plates.total.toLocaleString()} records{filters.q ? ` matching “${filters.q}”` : ""}.
+            Showing {plates.from.toLocaleString()}–{plates.to.toLocaleString()} of {plates.total.toLocaleString()} records{filters.q ? ` matching “${filters.q}”` : ""}.
         {:else}
             No records match these filters.
         {/if}
@@ -95,5 +88,5 @@
         <PlateGrid plates={plates.data} />
     {/if}
 
-    <Pagination page={plates.page} last={plates.last_page} {href} />
+    <Pagination paginator={plates} />
 </div>
