@@ -21,6 +21,11 @@ def cards(plates):
     return [card(p) for p in plates]
 
 
+def card_page(paginator):
+    """A paginator with its plates trimmed down to cards."""
+    return {**paginator.to_dict(), "data": cards(paginator.items)}
+
+
 def states_map():
     def build():
         return {

@@ -1,4 +1,4 @@
-from app.controllers.shared import cards, random_plates
+from app.controllers.shared import card_page, cards, random_plates
 from app.models.plate import STATUSES, Plate, normalize
 from srv.db import Query, execute, raw, transaction
 from srv.http.response import back, redirect
@@ -38,10 +38,10 @@ def filtered(request):
 class PlateController:
     def index(self, request):
         q, f = filtered(request)
-        page = q.paginate(request.int("page", 1, min=1), 48)
+        page = request.paginate(q, per_page=48, max_per_page=96)
         years = Query("plates").select("year").distinct().where_not_null("year").order_by("-year").pluck("year")
         return render("Plates/Index", {
-            "plates": {**page.to_dict(), "data": cards(page.items)},
+            "plates": card_page(page),
             "filters": f,
             "statuses": STATUSES,
             "years": years,
@@ -73,7 +73,7 @@ class PlateController:
             "crowd": crowd,
             "favorite": favorite,
             "similar": lambda: cards(plate.similar(12)),
-            "elsewhere": lambda: cards(plate.elsewhere()),
+            "elsewhere": lambda: card_page(request.paginate(plate.elsewhere(), per_page=12, name="others")),
         }, title=title, head={"description": description[:200], "url": request.full_url})
 
     def favorite(self, request, plate: Plate):
@@ -92,6 +92,6 @@ class PlateController:
         return back(request, f"/plates/{plate.id}")
 
     def favorites(self, request):
-        plates = request.user.related("favorites").order_by_raw('"favorites"."created_at" DESC').limit(500).get()
-        return render("Favorites", {"plates": cards(plates)}, title="Saved Plates")
+        saved = request.user.related("favorites").order_by_raw('"favorites"."created_at" DESC')
+        return render("Favorites", {"plates": card_page(request.paginate(saved, per_page=24))}, title="Saved Plates")
 
