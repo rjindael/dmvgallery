@@ -2,12 +2,13 @@
     import { Link, page } from "circus"
     import Plate from "../../components/Plate.svelte"
     import PlateGrid from "../../components/PlateGrid.svelte"
+    import Pagination from "../../components/Pagination.svelte"
     import StatTile from "../../components/StatTile.svelte"
     import YearColumns from "../../components/charts/YearColumns.svelte"
     import Bars from "../../components/charts/Bars.svelte"
     import { eras } from "../../lib/plate-styles.js"
 
-    let { state, sources, missing = null, years = [], reasons = [], stories = [], plates = [] } = $props()
+    let { state, sources, missing = null, years = [], reasons = [], stories = [], plates = null } = $props()
     let agency = $derived(page.props.stateMap[state.code]?.agency)
     let designs = $derived(eras(state.code))
 </script>
@@ -38,7 +39,7 @@
         </div>
         {#if designs.length}
             <figure>
-                <Plate text={plates[0]?.text ?? state.code} code={state.code} year={plates[0]?.year} />
+                <Plate text={stories[0]?.text ?? plates?.data[0]?.text ?? state.code} code={state.code} year={stories[0]?.year ?? plates?.data[0]?.year} />
             </figure>
         {/if}
     </div>
@@ -75,13 +76,17 @@
             </section>
         {/if}
 
-        <section class="mt-10">
-            <div class="flex items-baseline justify-between gap-4">
-                <h2 class="h2">More Plates</h2>
-                <Link href="/plates?state={state.code}" class="link text-sm">All {state.name} records</Link>
-            </div>
-            <PlateGrid {plates} story={false} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" />
-        </section>
+        {#if plates?.total}
+            <section class="mt-10" id="all-plates">
+                <div class="flex items-baseline justify-between gap-4">
+                    <h2 class="h2">All {state.name} Plates</h2>
+                    <Link href="/plates?state={state.code}" class="link text-sm">Search and filter</Link>
+                </div>
+                <p class="-mt-1 mb-3 text-sm text-muted">Alphabetical. Showing {plates.from.toLocaleString()}–{plates.to.toLocaleString()} of {plates.total.toLocaleString()}.</p>
+                <PlateGrid plates={plates.data} story={false} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" />
+                <Pagination paginator={plates} only={["plates"]} />
+            </section>
+        {/if}
     {/if}
 
     {#if sources.length}
