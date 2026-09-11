@@ -3,9 +3,10 @@
     import Plate3D from "../../components/three/Plate3D.svelte"
     import PlateGrid from "../../components/PlateGrid.svelte"
     import StatusBadge from "../../components/StatusBadge.svelte"
+    import Pagination from "../../components/Pagination.svelte"
     import { eraFor, eras } from "../../lib/plate-styles.js"
 
-    let { plate, crowd, favorite, similar = [], elsewhere = [] } = $props()
+    let { plate, crowd, favorite, similar = [], elsewhere = null } = $props()
     let user = $derived(page.props.auth?.user)
     let copied = $state(false)
     let designs = $derived(eras(plate.state_code))
@@ -147,13 +148,14 @@
         </aside>
     </div>
 
-    {#if elsewhere.length}
+    {#if elsewhere?.total}
         <section class="mt-10">
             <h2 class="h2">Same Plate, Other Records</h2>
             <p class="-mt-1 mb-3 text-sm text-muted">
-                These exact letters show up in {elsewhere.length === 24 ? "at least 24" : elsewhere.length} other {elsewhere.length === 1 ? "record" : "records"}.
+                These exact letters show up in {elsewhere.total.toLocaleString()} other {elsewhere.total === 1 ? "record" : "records"}.
             </p>
-            <PlateGrid plates={elsewhere} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" story={false} />
+            <PlateGrid plates={elsewhere.data} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" story={false} />
+            <Pagination paginator={elsewhere} param="others" only={["elsewhere"]} />
         </section>
     {/if}
 
