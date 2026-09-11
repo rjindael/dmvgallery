@@ -78,12 +78,6 @@ class Plate(Model):
             .get()
         )
 
-    def elsewhere(self, limit=24):
-        return (
-            Plate.query()
-            .where("normalized", self.normalized)
-            .where("id", "!=", self.id)
-            .with_("state")
-            .limit(limit)
-            .get()
-        )
+    def elsewhere(self):
+        """Other records with the same letters, as a query so callers can paginate it."""
+        return Plate.query().where("normalized", self.normalized).where("id", "!=", self.id).with_("state").order_by("state_code").order_by("id")

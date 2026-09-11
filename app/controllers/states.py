@@ -1,6 +1,6 @@
 from app import stats
 from app.data.states import NO_RECORDS
-from app.controllers.shared import cards
+from app.controllers.shared import card_page, cards
 from app.models.plate import Plate
 from app.models.source import Source
 from app.models.state import State
@@ -25,9 +25,7 @@ class StateController:
             "years": lambda: stats.by_year(state.code),
             "reasons": lambda: stats.reasons(state.code, 8),
             "stories": lambda: cards(Plate.in_state(state.code).with_story().in_random_order().limit(6).get()),
-            # random() samples ids across the whole table, which starves small states;
-            # a shuffle over one state's rows is cheap enough
-            "plates": lambda: cards(Plate.in_state(state.code).in_random_order().limit(24).get()),
+            "plates": lambda: card_page(request.paginate(Plate.in_state(state.code).order_by("text").order_by("id"), per_page=24)),
         }, title=state.name, head={
             "description": f"{state.plates_count:,} personalized plate records released by {state.name}.",
         })
