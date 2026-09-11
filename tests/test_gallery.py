@@ -163,7 +163,8 @@ def test_favorites(client):
     client.post("/register", {"name": "rj", "email": "a@b.co", "password": "longenough1", "password_confirmation": "longenough1"})
     client.post(f"/plates/{pid}/favorite", headers={"Referer": f"/plates/{pid}"})
     assert Plate.find(pid).favorites_count == 1
-    assert len(client.get("/favorites", circus=True).json()["props"]["plates"]) == 1
+    saved = client.get("/favorites", circus=True).json()["props"]["plates"]
+    assert saved["total"] == 1 and len(saved["data"]) == 1
     client.post(f"/plates/{pid}/favorite")
     assert Plate.find(pid).favorites_count == 0
 
@@ -242,7 +243,9 @@ def test_game_hides_crowd_before_guessing(client):
 def test_state_page_fills_up_for_small_states(client):
     add(rows=[{"text": f"P{i}", "status": "denied"} for i in range(30)])
     props = client.get("/states/california", circus=True).json()["props"]
-    assert len(props["plates"]) == 24
+    assert len(props["plates"]["data"]) == 24 and props["plates"]["total"] == 30
+    second = client.get("/states/california?page=2", circus=True).json()["props"]["plates"]
+    assert len(second["data"]) == 6 and second["page"] == 2
 
 
 def _with_pages(pages, fn, files=(("x.pdf", b""),)):
