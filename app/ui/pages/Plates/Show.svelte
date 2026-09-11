@@ -66,17 +66,16 @@
         <div class="space-y-6">
             <section class="box bg-wash">
                 <Plate3D text={plate.text} code={plate.state_code} year={plate.year} era={design} height="h-64 sm:h-80" />
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-2.5 text-sm">
-                    {#if yearChoices.length}
+                {#if yearChoices.length}
+                    <div class="border-t border-line bg-surface px-4 py-2.5 text-sm">
                         <label class="flex items-center gap-2 text-muted">
                             Plate year
                             <select class="input h-8 text-sm" value={shownYear} onchange={e => (pickedYear = +e.currentTarget.value)}>
                                 {#each yearChoices as y}<option value={y}>{y}</option>{/each}
                             </select>
                         </label>
-                    {/if}
-                    <span class="text-muted">Drag to rotate. Ctrl + scroll or pinch to zoom; Shift + drag to pan.</span>
-                </div>
+                    </div>
+                {/if}
             </section>
 
             <section class="panel">
