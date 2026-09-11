@@ -7,8 +7,8 @@ The arrange mode on /states?arrange spits out a new grid to paste here.
 GRID = """
 AK                               ME
                               VT NH
-WA ID MT ND MN WI MI       NY MA
-OR NV WY SD IA IL IN OH PA NJ CT RI
+WA ID MT ND MN WI MI       NY MA RI
+OR NV WY SD IA IL IN OH PA NJ CT
 CA UT CO NE MO KY WV VA MD DE
    AZ NM KS AR TN NC SC DC
          OK LA MS AL GA
