@@ -11,9 +11,9 @@
         {#if s.mark === "x"}
             <path d="M3.5 3.5l5 5M8.5 3.5l-5 5" stroke="#fff" stroke-width="1.6" />
         {:else if s.mark === "gavel"}
-            <path d="M6.9 3.2L5.4 1.7 1.7 5.4l1.5 1.5z" fill="#fff" />
-            <path d="M5.2 5.2l4.2 4.2" stroke="#fff" stroke-width="1.4" />
-            <path d="M6.3 10.6h4.2" stroke="#fff" stroke-width="1" />
+            <path d="M5.2 2.9l3.9 3.9-1.6 1.6-3.9-3.9z" fill="#fff" />
+            <path d="M5.6 6.1L1.9 9.8" stroke="#fff" stroke-width="1.3" />
+            <path d="M6.4 10.7h4.4" stroke="#fff" stroke-width="1.1" />
         {:else if s.mark === "check"}
             <path d="M2.8 6.3l2.2 2.2 4.2-4.6" fill="none" stroke="#fff" stroke-width="1.6" />
         {/if}
