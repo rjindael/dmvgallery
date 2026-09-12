@@ -3,6 +3,7 @@ Where each state sits on the tile map. Every cell is three characters wide,
 so this reads like the map itself. Move a code around and restart.
 The arrange mode on /states?arrange spits out a new grid to paste here.
 """
+import re
 
 GRID = """
 AK                               ME
@@ -17,10 +18,12 @@ HI       TX             FL
 
 
 def positions(grid=GRID):
-    out = {}
+    """{code: (col, row)}. Codes are found wherever they start, so a space or two off doesn't lose a state."""
+    out, taken = {}, {}
     for y, line in enumerate(grid.strip("\n").splitlines()):
-        for x in range(0, len(line), 3):
-            code = line[x:x + 2].strip()
-            if code:
-                out[code] = (x // 3, y)
+        for m in re.finditer(r"[A-Z]{2}", line):
+            code, cell = m.group(), (m.start() // 3, y)
+            if cell in taken:
+                raise ValueError(f"tile map: {code} and {taken[cell]} both sit at column {cell[0]}, row {cell[1]}")
+            out[code] = taken[cell] = cell
     return out

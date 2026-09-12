@@ -302,3 +302,12 @@ def test_cases_only_kept_when_the_source_names_them():
     url = CASES["DE"][0][3]
     assert [p["text"] for p in _cases("DE")([(url, b"<p>the vanity plate 'FCANCER' was recalled</p>")])] == ["FCANCER"]
     assert list(_cases("DE")([(url, b"<p>nothing here</p>")])) == []
+
+
+def test_tile_grid_has_every_state_once():
+    from app.data.states import STATES
+    from app.data.tiles import positions
+    p = positions()
+    assert set(p) == {s[0] for s in STATES}
+    # a code nudged a space or two still lands in its cell
+    assert positions("AK  ME\nHI")["ME"] == (1, 0)
