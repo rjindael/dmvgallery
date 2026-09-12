@@ -10,7 +10,7 @@ const CA_SYMBOLS = { "#": "✋", "$": "♥", "+": "✚", "&": "★" }
 
 export const STATUS = {
     denied: { label: "Denied", ink: "var(--color-denied)", mark: "x" },
-    banned: { label: "Banned", ink: "var(--color-banned)", mark: "x" },
+    banned: { label: "Banned", ink: "var(--color-banned)", mark: "gavel" },
     recalled: { label: "Recalled", ink: "var(--color-recalled)" },
     approved: { label: "Approved", ink: "var(--color-approved)", mark: "check" },
     unknown: { label: "Not recorded", ink: "var(--color-unknown)" },
