@@ -1,7 +1,7 @@
 // Shared plate drawing. The svg component and the canvas textures for the
 // 3d views both read their layout from here so they look the same.
 
-import { eraFor, FONT_FAMILIES, STYLES } from "./plate-styles.js"
+import { eraFor, FONT_FAMILIES, FONT_METRICS, STYLES } from "./plate-styles.js"
 
 export const W = 300
 export const H = 150
@@ -34,15 +34,16 @@ export function display(text, code) {
  */
 export function eraLayout(text, era) {
     const chars = era.symbols ? [...text].map(c => era.symbols[c] ?? c).join("") : text
+    const metrics = FONT_METRICS[era.font] ?? { cap: 0.998, advance: 0.52 }
     const cap = era.cap * H
-    const size = cap / (era.capRatio ?? 0.998)
+    const size = cap / metrics.cap
     const n = [...chars].length
-    // the dies are roughly half as wide as they are tall
-    const natural = n * size * (era.advance ?? 0.52)
+    const natural = n * size * metrics.advance
     const max = era.width * W
     return {
         text: chars,
         size,
+        x: (era.cx ?? 0.5) * W,
         baseline: era.cy * H + cap / 2,
         squeeze: natural > max ? max : null,
         maxWidth: max,
@@ -193,7 +194,7 @@ function drawReal(ctx, canvas, text, era, mode) {
     ctx.textBaseline = "alphabetic"
     const s = fitText(ctx, l.text, l.maxWidth)
     ctx.save()
-    ctx.translate(W / 2, l.baseline)
+    ctx.translate(l.x, l.baseline)
     ctx.scale(s, 1)
     if (bump) {
         ctx.fillStyle = "#ffffff"

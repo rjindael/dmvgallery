@@ -8,31 +8,62 @@
 //   cap     character height, as a fraction of the height
 //   width   widest the characters may run, as a fraction of the width
 //   edge    colour of the aluminium edge in 3d
+//   finish  how the face catches light: paint (enamel on steel), sheeting
+//           (reflective film, a little glitter) or flat (printed, no emboss)
 //   from/to years the design was issued (to: null = still current)
 
-import caScript from "../assets/plates/CA/1987.webp"
+const img = import.meta.glob("../assets/plates/*/*.webp", { eager: true, import: "default" })
+const at = (code, file) => img[`../assets/plates/${code}/${file}.webp`]
+
+// the dies for these symbols sit on the keys the dmv uses for them
+const CA_SYMBOLS = { "✋": "#", "♥": "$", "★": "&", "✚": "+" }
+const ca = (slug, name, from, to, extra) => ({
+    slug, name, from, to, image: at("CA", slug), font: "Plate CA", width: 0.86, symbols: CA_SYMBOLS, ...extra,
+})
+
+// stamped dies vs printed serials. cap is the cap height in em, advance the width of a character
+export const FONT_METRICS = {
+    "Plate CA": { cap: 0.998, advance: 0.52 },
+    "Plate US": { cap: 0.8, advance: 0.44 },
+    "Plate Flat": { cap: 0.7, advance: 0.48 },
+}
+export const FONT_FAMILIES = Object.keys(FONT_METRICS)
+
+const era = (code, slug, name, from, to, extra) => ({
+    slug, name, from, to, image: at(code, slug), font: "Plate US", width: 0.86, finish: "sheeting", ...extra,
+})
 
 export const STYLES = {
+    AL: [era("AL", "2020", "Sunrise beach", 2020, null, { ink: "#151515", cy: 0.535, cap: 0.46, width: 0.88, edge: "#e9dfb4", font: "Plate Flat", finish: "flat" })],
+    AZ: [era("AZ", "1996", "Sunset", 1996, null, { ink: "#2d6b7a", cy: 0.5, cap: 0.47, cx: 0.54, width: 0.76, edge: "#e6dcc0" })],
     CA: [
-        {
-            slug: "script",
-            name: "Red script",
-            from: 1987,
-            to: null,
-            image: caScript,
-            font: "Plate CA",
-            ink: "#1f2a64",
-            cy: 0.635,
-            cap: 0.4,
-            width: 0.86,
-            edge: "#e6e6e6",
-            // the dies for these symbols sit on the keys DMV uses for them
-            symbols: { "✋": "#", "♥": "$", "★": "&", "✚": "+" },
-        },
+        ca("1963", "Black and gold", 1963, 1969, { ink: "#e3ad1b", cy: 0.612, cap: 0.46, edge: "#202020", finish: "paint" }),
+        ca("1970", "Blue and gold", 1970, 1982, { ink: "#f2cf1c", cy: 0.617, cap: 0.47, edge: "#1d58c4", finish: "paint" }),
+        ca("1982", "Sunset", 1982, 1987, { ink: "#1c2766", cy: 0.603, cap: 0.44, edge: "#dad4c4", finish: "sheeting" }),
+        ca("1987", "Red block", 1987, 1993, { ink: "#1d2a76", cy: 0.615, cap: 0.47, edge: "#d9d9d9", finish: "sheeting" }),
+        ca("1993", "Red script", 1993, 2010, { ink: "#1f2a64", cy: 0.615, cap: 0.45, edge: "#e6e6e6", finish: "sheeting" }),
+        ca("2011", "Red script, dmv.ca.gov", 2011, null, { ink: "#22305f", cy: 0.6, cap: 0.45, edge: "#e2e2e2", finish: "sheeting" }),
     ],
+    CO: [
+        era("CO", "1992", "Green mountains", 1992, 2017, { ink: "#f1f1ec", cy: 0.475, cap: 0.44, edge: "#1d6b5c", finish: "paint" }),
+        era("CO", "2018", "White mountains", 2018, null, { ink: "#0f3d2f", cy: 0.525, cap: 0.44, edge: "#d7dde0" }),
+    ],
+    DC: [
+        era("DC", "2002", "Taxation Without Representation", 2002, 2012, { ink: "#1e2f9d", cy: 0.515, cap: 0.46, width: 0.9 }),
+        era("DC", "2013", "District of Columbia", 2013, 2016, { ink: "#1e2f9d", cy: 0.5, cap: 0.45, width: 0.9 }),
+        era("DC", "2017", "End Taxation Without Representation", 2017, null, { ink: "#1e2f9d", cy: 0.525, cap: 0.44, width: 0.9 }),
+    ],
+    KS: [era("KS", "2024", "To the Stars", 2024, null, { ink: "#141414", cy: 0.55, cap: 0.44, cx: 0.575, width: 0.72, edge: "#e9d7a6", font: "Plate Flat", finish: "flat" })],
+    MA: [era("MA", "1987", "Spirit of America", 1987, null, { ink: "#c8202f", cy: 0.53, cap: 0.46, width: 0.9, edge: "#dcdcdc" })],
+    MI: [
+        era("MI", "2007", "michigan.gov", 2007, 2012, { ink: "#173a60", cy: 0.545, cap: 0.46, width: 0.9 }),
+        era("MI", "2013", "Pure Michigan", 2013, null, { ink: "#1430c0", cy: 0.515, cap: 0.43, width: 0.88 }),
+    ],
+    MO: [era("MO", "2019", "Show-Me State", 2019, null, { ink: "#15285b", cy: 0.505, cap: 0.48, width: 0.9 })],
+    ND: [era("ND", "2016", "Legendary", 2016, null, { ink: "#1b1b1b", cy: 0.49, cap: 0.44, width: 0.88, font: "Plate Flat", finish: "flat" })],
+    NE: [era("NE", "2023", "2023 design", 2023, null, { ink: "#141c4f", cy: 0.535, cap: 0.47, width: 0.84, font: "Plate Flat", finish: "flat" })],
+    OK: [era("OK", "2023", "Imagine That", 2023, null, { ink: "#ffffff", cy: 0.505, cap: 0.41, width: 0.9, edge: "#b11e2a", font: "Plate Flat", finish: "flat" })],
 }
-
-export const FONT_FAMILIES = ["Plate CA"]
 
 export function eras(code) {
     return STYLES[code] || []
@@ -51,8 +82,4 @@ export function eraFor(code, year = null, slug = null) {
         if (hit) return hit
     }
     return list.find(e => e.to == null) || list[list.length - 1]
-}
-
-export function eraLabel(e) {
-    return `${e.name} (${e.from}–${e.to ?? "now"})`
 }
