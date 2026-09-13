@@ -29,7 +29,7 @@
             <feDropShadow in="lit" dx="0.7" dy="1.1" stdDeviation="0.5" flood-color="#000" flood-opacity=".35" />
         </filter>
         <image href={design.image} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
-        <text x={W / 2} y={real.baseline} text-anchor="middle" fill={design.ink} font-family={`"${design.font}"`} font-size={real.size}
+        <text x={real.x} y={real.baseline} text-anchor="middle" fill={design.ink} font-family={`"${design.font}"`} font-size={real.size}
             textLength={real.squeeze} lengthAdjust="spacingAndGlyphs" filter="url(#die-{id})" style="white-space:pre">{real.text}</text>
     {:else}
         <rect x="1" y="1" width={W - 2} height={H - 2} rx="12" fill="url(#bg-{id})" />
