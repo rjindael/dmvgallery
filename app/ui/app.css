@@ -193,9 +193,23 @@
     }
 }
 
-/* plate dies. ca: drawn for ca-dmv-bot by ethel (staralga) */
+/* plate dies. ca: drawn for ca-dmv-bot by ethel (staralga). us: dave hansen's
+   license plate font, after washington's dies. flat: barlow condensed (ofl),
+   for the printed serials on newer flat plates. */
 @font-face {
     font-family: "Plate CA";
     src: url("./assets/fonts/ca-dmv.ttf") format("truetype");
+    font-display: block;
+}
+
+@font-face {
+    font-family: "Plate US";
+    src: url("./assets/fonts/plate-us.ttf") format("truetype");
+    font-display: block;
+}
+
+@font-face {
+    font-family: "Plate Flat";
+    src: url("./assets/fonts/plate-flat.ttf") format("truetype");
     font-display: block;
 }
