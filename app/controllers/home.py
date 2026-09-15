@@ -19,6 +19,9 @@ class HomeController:
         })
 
     def stats(self, request):
+        choices = stats.approval_states()
+        pick = request.input("approval", "CA")
+        pick = pick if pick in choices else (choices[0] if choices else "CA")
         return render("Stats", {
             "overview": stats.overview(),
             "states": stats.by_state(),
@@ -26,7 +29,8 @@ class HomeController:
             "reasons": stats.reasons(),
             "patterns": stats.patterns(),
             "everywhere": stats.everywhere(),
-            "approval": stats.approval_rate(),
+            "approval_states": stats.approval_states(),
+            "approval": lambda: {"state": pick, "rows": stats.approval_rate(pick)},
             "players": stats.players(),
         }, title="Statistics")
 
