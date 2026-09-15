@@ -97,13 +97,23 @@ def everywhere(limit=24):
     ))
 
 
-def approval_rate():
-    """For reviewed applications only: how often the committee says yes."""
-    return cache.remember("stats:approval_rate", TTL, lambda: select(
-        "SELECT reason_code, max(reason) AS reason, count(*) AS plates, "
+def approval_states():
+    """States whose records have both approvals and denials, so a rate means something."""
+    return cache.remember("stats:approval_states", TTL, lambda: [r["state_code"] for r in select(
+        "SELECT state_code FROM plates WHERE status IN ('approved', 'denied') GROUP BY state_code "
+        "HAVING count(*) FILTER (WHERE status = 'approved') > 0 AND count(*) FILTER (WHERE status = 'denied') > 0 "
+        "ORDER BY count(*) DESC"
+    )])
+
+
+def approval_rate(state="CA"):
+    """For reviewed applications only: how often the state says yes, by the reason it looked twice."""
+    return cache.remember(f"stats:approval_rate:{state}", TTL, lambda: select(
+        "SELECT max(reason_code) AS reason_code, coalesce(max(reason), 'No reason given') AS reason, count(*) AS plates, "
         "round(avg((status = 'approved')::int) * 100, 1) AS approved_pct "
-        "FROM plates WHERE state_code = 'CA' AND reason_code IS NOT NULL AND status IN ('approved', 'denied') "
-        "GROUP BY reason_code HAVING count(*) >= 25 ORDER BY reason_code"
+        "FROM plates WHERE state_code = %s AND status IN ('approved', 'denied') "
+        "GROUP BY coalesce(reason_code::text, reason) HAVING count(*) >= 10 ORDER BY count(*) DESC LIMIT 12",
+        [state],
     ))
 
 
