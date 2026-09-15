@@ -57,7 +57,7 @@
 
         {#if featured}
             <section class="panel">
-                <div class="panel-head"><span>Random Record</span><Link href="/plates/{featured.id}">Full record</Link></div>
+                <div class="panel-head"><span>Random Plate</span><Link href="/plates/{featured.id}">Full record</Link></div>
                 <div class="panel-body">
                     <div class="mx-auto max-w-xs"><Plate text={featured.text} code={featured.state_code} year={featured.year} /></div>
                     <table class="record mt-4">
@@ -77,7 +77,7 @@
     {#if stories.length}
         <section class="mt-10">
             <div class="flex items-baseline justify-between gap-4">
-                <h2 class="h2">Applications with Explanations</h2>
+                <h2 class="h2">Random Applications</h2>
                 <Link href="/plates?story=1" class="link text-sm">View all</Link>
             </div>
             <PlateGrid plates={stories} cols="sm:grid-cols-2 lg:grid-cols-3" />
