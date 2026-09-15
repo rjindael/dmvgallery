@@ -147,10 +147,11 @@
             canvas.releasePointerCapture?.(e.pointerId)
         }
         function wheel(e) {
-            // plain scrolling keeps scrolling the page; ctrl/cmd + scroll and trackpad pinches zoom
-            if (!e.ctrlKey && !e.metaKey) return
+            // scrolling over the plate zooms it. once it's all the way out (or in), the page scrolls again
+            const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002))
+            if ((factor < 1 && zoom <= 1) || (factor > 1 && zoom >= MAX_ZOOM)) return
             e.preventDefault()
-            zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY)
+            zoomAt(factor, e.clientX, e.clientY)
         }
         const noMenu = e => e.preventDefault()
         function tilt(e) {

@@ -13,7 +13,9 @@
     let states = $derived(Object.values(page.props.stateMap))
 
     let preview = $derived((text || "SAMPLE").toUpperCase().slice(0, 8))
-    const names = codes => codes.map(c => page.props.stateMap[c]?.name ?? c).join(", ")
+    // "Texas, Utah and Vermont"
+    const and = new Intl.ListFormat("en", { type: "conjunction" })
+    const names = codes => and.format(codes.map(c => page.props.stateMap[c]?.name ?? c))
 
     function submit(e) {
         e?.preventDefault()
