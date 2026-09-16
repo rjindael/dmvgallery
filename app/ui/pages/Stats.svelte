@@ -1,12 +1,17 @@
 <script>
-    import { Link } from "circus"
+    import { Link, page, router } from "circus"
     import StatTile from "../components/StatTile.svelte"
     import TileMap from "../components/TileMap.svelte"
     import Bars from "../components/charts/Bars.svelte"
     import YearColumns from "../components/charts/YearColumns.svelte"
     import { SERIES } from "../components/charts/palette.js"
 
-    let { overview, states, years, reasons, patterns, everywhere, approval, players } = $props()
+    let { overview, states, years, reasons, patterns, everywhere, approval, approval_states = [], players } = $props()
+
+    const stateName = c => page.props.stateMap[c]?.name ?? c
+    function pickApproval(code) {
+        router.get("/stats", { approval: code }, { only: ["approval"], preserveState: true, preserveScroll: true, replace: true })
+    }
 
     let ranked = $derived(states.filter(s => s.plates).sort((a, b) => b.plates - a.plates))
 </script>
@@ -54,13 +59,23 @@
             </div>
         </section>
         <div class="space-y-6">
-            {#if approval.length}
+            {#if approval_states.length}
                 <section class="panel">
-                    <div class="panel-head">How Often California Approved Flagged Plates</div>
+                    <div class="panel-head">
+                        <span>Approval Rate by Reason</span>
+                        <select class="h-7 border border-white/40 bg-band px-1.5 text-sm font-normal text-white" aria-label="State"
+                            value={approval.state} onchange={e => pickApproval(e.currentTarget.value)}>
+                            {#each approval_states as c}<option value={c}>{stateName(c)}</option>{/each}
+                        </select>
+                    </div>
                     <div class="panel-body">
-                        <p class="mb-3 text-sm text-muted">Of the applications California flagged for review, the share its review committee approved anyway, by why they were flagged.</p>
-                        <Bars rows={approval.map(a => ({ label: a.reason || `Code ${a.reason_code}`, value: Number(a.approved_pct), note: `${a.plates.toLocaleString()} reviewed` }))}
-                            color={SERIES[2]} format={v => v.toFixed(1)} unit="%" />
+                        <p class="mb-3 text-sm text-muted">Share of reviewed applications that were approved.</p>
+                        {#if approval.rows.length}
+                            <Bars rows={approval.rows.map(a => ({ label: a.reason || `Code ${a.reason_code}`, value: Number(a.approved_pct), note: `${a.plates.toLocaleString()} reviewed` }))}
+                                color={SERIES[2]} format={v => v.toFixed(1)} unit="%" />
+                        {:else}
+                            <p class="text-sm">Not enough reviewed applications from {stateName(approval.state)}.</p>
+                        {/if}
                     </div>
                 </section>
             {/if}
