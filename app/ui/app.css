@@ -4,14 +4,14 @@
 @import "@fontsource/roboto/500.css";
 @import "@fontsource/roboto/700.css";
 @import "@fontsource/roboto/400-italic.css";
-@import "@fontsource/roboto-mono/500.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 
 @source "./";
 
 /* Same palette as the BART fare map: Roboto, #373737 text, #0064a8 links, black header. */
 @theme {
     --font-sans: Roboto, Arial, sans-serif;
-    --font-mono: "Roboto Mono", ui-monospace, monospace;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
     --color-surface: #ffffff;
     --color-ink: #373737;
     --color-heading: #2f302f;
