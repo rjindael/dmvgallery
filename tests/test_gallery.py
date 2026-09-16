@@ -311,3 +311,14 @@ def test_tile_grid_has_every_state_once():
     assert set(p) == {s[0] for s in STATES}
     # a code nudged a space or two still lands in its cell
     assert positions("AK  ME\nHI")["ME"] == (1, 0)
+
+
+def test_stats_approval_rate_switches_state(client):
+    from srv import cache
+    cache.forget_prefix("stats:")
+    add(rows=[{"text": f"A{i}", "status": "approved" if i % 3 else "denied", "reason": "Sexual"} for i in range(12)])
+    props = client.get("/stats", circus=True).json()["props"]
+    assert props["approval_states"] == ["CA"]
+    assert props["approval"]["state"] == "CA" and props["approval"]["rows"][0]["plates"] == 12
+    # an unknown state falls back to one that has data
+    assert client.get("/stats?approval=ZZ", circus=True).json()["props"]["approval"]["state"] == "CA"
