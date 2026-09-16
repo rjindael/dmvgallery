@@ -8,7 +8,8 @@
     let menu = $state(false)
     let q = $state("")
     let code = $state("")
-    let states = $derived(Object.values(page.props.stateMap ?? {}).filter(s => s.count > 0))
+    let states = $derived(Object.values(page.props.stateMap ?? {}).filter(s => s.count > 0).sort((a, b) => a.code.localeCompare(b.code)))
+    let stateNames = $derived(Object.fromEntries(states.map(s => [s.code, s.name])))
 
     const nav = [
         ["/plates", "Search"],
@@ -33,7 +34,9 @@
     }
 
     $effect(() => {
-        page.url
+        // the state picker follows whatever state the current page is filtered to
+        const u = new URL(page.url, "http://x")
+        if (u.pathname === "/plates") code = u.searchParams.get("state") ?? ""
         menu = false
     })
 </script>
@@ -49,12 +52,14 @@
                 <span class="text-2xl font-light tracking-[.01em]">DMV Gallery</span>
             </Link>
             <form onsubmit={search} class="ml-auto hidden md:flex" role="search">
-                <select bind:value={code} aria-label="State" class="h-9 w-36 border border-r-0 border-[#555] bg-black px-2 text-sm text-white focus:border-white focus:outline-none">
-                    <option value="">All states</option>
-                    {#each states as s}<option value={s.code}>{s.name}</option>{/each}
-                </select>
                 <input bind:value={q} type="search" placeholder="Search plate" aria-label="Search plate"
-                    class="h-9 w-52 border border-[#555] bg-black px-3 text-sm text-white placeholder:text-[#999] focus:border-white focus:outline-none" />
+                    class="h-9 w-44 border border-[#555] bg-black px-3 text-sm text-white placeholder:text-[#999] focus:border-white focus:outline-none lg:w-52" />
+                <select bind:value={code} aria-label="State" title={code ? stateNames[code] : "All states"}
+                    class="h-9 w-[4.5rem] border border-l-0 border-[#555] bg-black px-1.5 text-sm text-white focus:border-white focus:outline-none">
+                    <option value="">All</option>
+                    {#each states as s}<option value={s.code} title={s.name}>{s.code}</option>{/each}
+                </select>
+                <button class="h-9 border border-l-0 border-[#555] bg-[#222] px-3 text-sm text-white hover:bg-[#333]">Search</button>
             </form>
             <button onclick={toggleTheme} class="hidden border border-[#555] px-3 py-1.5 text-sm hover:border-white md:block" aria-pressed={theme.dark}>
                 {theme.dark ? "☀ Light" : "☾ Dark"}
@@ -85,11 +90,12 @@
     {#if menu}
         <nav class="border-b border-line bg-wash px-4 pb-3 lg:hidden" aria-label="Main">
             <form onsubmit={search} class="flex pt-3 md:hidden" role="search">
-                <select bind:value={code} aria-label="State" class="input w-32 border-r-0">
-                    <option value="">All states</option>
-                    {#each states as s}<option value={s.code}>{s.name}</option>{/each}
-                </select>
                 <input bind:value={q} type="search" placeholder="Search plate" aria-label="Search plate" class="input min-w-0 flex-1" />
+                <select bind:value={code} aria-label="State" class="input w-[4.5rem] border-l-0 px-1.5">
+                    <option value="">All</option>
+                    {#each states as s}<option value={s.code}>{s.code}</option>{/each}
+                </select>
+                <button class="btn btn-primary border-l-0 px-3">Search</button>
             </form>
             <div class="mt-2 grid">
                 {#each nav as [href, label]}
