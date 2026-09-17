@@ -37,8 +37,7 @@
 <div class="page max-w-3xl">
     <h1 class="title">Review Game</h1>
     <p class="lede">
-        These are real applications, along with what the applicant said the plate means. Decide whether you'd approve or deny each one,
-        then see what the state actually did.
+        Practice your reviewing skills by approving or denying actual applications and compete with other users to be the best!
     </p>
 
     <dl class="mt-4 flex flex-wrap gap-x-8 gap-y-1 border-y border-line py-2 text-sm">
