@@ -36,11 +36,13 @@ def states_map():
     return cache.remember("stats:states_map:v2", 3600, build)
 
 
-def random_plates(n, stories=False, statuses=None):
+def random_plates(n, stories=False, statuses=None, state=None):
     q = Plate.query()
     if statuses:
         q = q.where_in("status", statuses)
-    if stories or statuses:
+    if state:
+        q = q.where("state_code", state)
+    if stories or statuses or state:
         # filtered sets would starve the id sampler, and they're small enough to shuffle
         if stories:
             q = q.with_story()
