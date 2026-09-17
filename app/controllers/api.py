@@ -18,7 +18,8 @@ def plates(request):
 
 def random(request):
     n = request.int("n", 24, min=1, max=100)
-    return {"data": cards(random_plates(n, stories=request.input("story") in ("1", "true")))}
+    state = (request.input("state") or "").upper()[:2] or None
+    return {"data": cards(random_plates(n, stories=request.input("story") in ("1", "true"), state=state))}
 
 
 def plate(request, plate: Plate):
