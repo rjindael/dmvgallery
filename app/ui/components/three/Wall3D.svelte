@@ -186,7 +186,10 @@
         ro.observe(wrap)
         resize()
 
-        let frame, last = null
+        let frame, last = null, since = 0
+        // the inspection light
+        const spot = new THREE.PointLight(0xfff4e0, 0, 4, 1.5)
+        scene.add(spot)
         const clock = new THREE.Clock()
         function loop() {
             frame = requestAnimationFrame(loop)
@@ -210,17 +213,37 @@
                 if (s.mesh && s.z > z + 3) place(s, s.z - span)
             }
 
-            const o = pick()
+            const o = Math.abs(vz) > 0.02 ? null : pick()
             if (o !== last) {
-                last?.position && (last.position.x = last.userData.restX)
-                if (o) {
-                    o.userData.restX ??= o.position.x
-                    o.position.x = o.userData.restX - Math.sign(o.userData.restX) * 0.25
-                }
                 last = o
+                since = 0
                 hovered = o?.userData.plate ?? null
                 canvas.style.cursor = o ? "pointer" : "grab"
             }
+            since += dt
+
+            // inspecting: after a moment on one plate it comes off the wall, turns to you and gets a light on it
+            const inspecting = o && since > 0.25 ? o : null
+            for (const s of slots) {
+                const m = s.mesh
+                if (!m) continue
+                m.userData.restX ??= m.position.x
+                m.userData.restRot ??= m.rotation.y
+                const on = m === inspecting
+                const side = Math.sign(m.userData.restX)
+                const k = 1 - Math.exp(-dt * 7)
+                m.position.x += ((on ? m.userData.restX - side * 0.6 : m.userData.restX) - m.position.x) * k
+                m.rotation.y += ((on ? m.userData.restRot + side * 0.55 : m.userData.restRot) - m.rotation.y) * k
+                const sc = m.scale.x + ((on ? 1.12 : 1) - m.scale.x) * k
+                m.scale.setScalar(sc)
+            }
+            if (inspecting) {
+                const t = inspecting.position
+                const aim = Math.atan2(-(t.x - camera.position.x), -(t.z - camera.position.z))
+                look += (aim * 0.85 - look) * (1 - Math.exp(-dt * 3))
+                spot.position.set(t.x * 0.4, t.y + 0.8, t.z + 1.6)
+            }
+            spot.intensity += ((inspecting ? 9 : 0) - spot.intensity) * (1 - Math.exp(-dt * 6))
             renderer.render(scene, camera)
         }
         loop()
@@ -253,7 +276,7 @@
         </div>
         {#if hovered}
             <div class="pointer-events-none absolute bottom-4 left-1/2 w-max max-w-[90%] -translate-x-1/2 overflow-hidden border border-band/45 bg-surface text-left shadow-md">
-                <div class="bg-band px-3 py-1 text-sm font-bold text-white">{hovered.text}</div>
+                <div class="bg-band px-3 py-1 font-mono text-sm font-bold text-white">{hovered.text}</div>
                 <div class="px-3 py-2 text-sm">
                     <div class="text-ink">{stateInfo(page.props.stateMap, hovered.state_code).name}{hovered.year ? `, ${hovered.year}` : ""} · {(STATUS[hovered.status] ?? STATUS.unknown).label}</div>
                     {#if hovered.customer_meaning}<div class="mt-1 text-muted">Applicant: {hovered.customer_meaning}</div>{/if}
