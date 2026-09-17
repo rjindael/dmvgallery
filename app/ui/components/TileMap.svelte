@@ -3,6 +3,9 @@
     import { Link } from "circus"
     import { RAMP } from "./charts/palette.js"
     import { theme } from "../lib/theme.svelte.js"
+    import Plate from "./Plate.svelte"
+    import { plateText } from "../lib/plate.js"
+    import StatusBadge from "./StatusBadge.svelte"
 
     // states: [{code, name, slug, tile_x, tile_y, plates, ...}]
     let { states = [], metric = "plates", selected = null, arrange = false } = $props()
@@ -12,6 +15,35 @@
     // low counts sit closest to the background in either theme
     let ramp = $derived(theme.dark ? [...RAMP].reverse() : RAMP)
     const ink = c => (RAMP.indexOf(c) >= 6 ? "#fff" : "#0e3d7e")
+
+    // hovering a state shows one of its records, a different one each time
+    let sample = $state(null)
+    let wrapEl = $state()
+    let timer, ticket = 0
+    function enter(e, s) {
+        hover = s
+        clearTimeout(timer)
+        if (!s[metric]) {
+            sample = null
+            return
+        }
+        const tile = e.currentTarget.getBoundingClientRect(), box = wrapEl.getBoundingClientRect()
+        const at = { x: tile.left + tile.width / 2 - box.left, y: tile.top - box.top, w: box.width }
+        const mine = ++ticket
+        timer = setTimeout(async () => {
+            try {
+                const res = await fetch(`/api/plates/random?n=1&state=${s.code}`)
+                const plate = (await res.json()).data[0]
+                if (mine === ticket && plate) sample = { ...at, plate }
+            } catch {}
+        }, 120)
+    }
+    function leave() {
+        hover = null
+        sample = null
+        ticket++
+        clearTimeout(timer)
+    }
 
     function step(n) {
         if (!n) return -1
@@ -84,7 +116,7 @@
     }
 </script>
 
-<div>
+<div class="relative" bind:this={wrapEl}>
     <div bind:this={grid} class="grid gap-[3px] {arrange ? 'touch-none select-none' : ''}"
         style="grid-template-columns: repeat({cols}, minmax(0, 1fr)); grid-template-rows: repeat({rows}, auto)"
         onpointerup={drop} role={arrange ? "application" : null}>
@@ -106,11 +138,23 @@
                     aria-label="Move {s.name}">{s.code}</div>
             {:else}
                 <Link href="/states/{s.slug}" class={cls} {style}
-                    onmouseenter={() => (hover = s)} onmouseleave={() => (hover = null)} onfocus={() => (hover = s)} onblur={() => (hover = null)}
+                    onmouseenter={e => enter(e, s)} onmouseleave={leave} onfocus={e => enter(e, s)} onblur={leave}
                     aria-label="{s.name}: {n ? `${n.toLocaleString()} records` : 'N/A'}">{s.code}</Link>
             {/if}
         {/each}
     </div>
+
+    {#if sample && !arrange}
+        <div class="pointer-events-none absolute z-20 w-52 -translate-x-1/2 -translate-y-full border border-line bg-surface p-2 shadow-lg"
+            style="left: clamp(6.5rem, {sample.x}px, {sample.w}px - 6.5rem); top: {sample.y - 6}px">
+            <Plate text={sample.plate.text} code={sample.plate.state_code} year={sample.plate.year} />
+            <div class="mt-1.5 flex items-center justify-between gap-2">
+                <span class="truncate font-mono text-sm font-medium text-heading">{plateText(sample.plate.text, sample.plate.state_code)}</span>
+                <StatusBadge status={sample.plate.status} />
+            </div>
+            {#if sample.plate.customer_meaning}<p class="mt-1 line-clamp-2 text-xs text-muted">Applicant: {sample.plate.customer_meaning}</p>{/if}
+        </div>
+    {/if}
 
     {#if arrange}
         <div class="mt-3 space-y-2 text-sm">
