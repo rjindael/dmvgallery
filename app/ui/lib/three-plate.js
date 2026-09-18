@@ -53,6 +53,34 @@ export function plateTextures(text, state, { scale = 4, bump = true, year = null
     return { color, bump: bumpMap }
 }
 
+// reflective sheeting has a fine glitter to it; this speckle drives the roughness so
+// only some of the beads catch the light at any angle
+let speckle = null
+function glitter() {
+    if (speckle) return speckle
+    const c = document.createElement("canvas")
+    c.width = c.height = 256
+    const ctx = c.getContext("2d")
+    const img = ctx.createImageData(256, 256)
+    for (let i = 0; i < img.data.length; i += 4) {
+        const v = Math.random() < 0.06 ? 40 : 150 + Math.random() * 60
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+        img.data[i + 3] = 255
+    }
+    ctx.putImageData(img, 0, 0)
+    speckle = new THREE.CanvasTexture(c)
+    speckle.wrapS = speckle.wrapT = THREE.RepeatWrapping
+    speckle.repeat.set(6, 3)
+    return speckle
+}
+
+// enamel paint, reflective film, or flat print
+const FINISHES = {
+    paint: { roughness: 0.28, metalness: 0.15, clearcoat: 0.8, clearcoatRoughness: 0.15, bump: 2.6 },
+    sheeting: { roughness: 0.5, metalness: 0.32, clearcoat: 0.25, clearcoatRoughness: 0.4, bump: 2.2, glitter: true },
+    flat: { roughness: 0.55, metalness: 0.1, clearcoat: 0.1, clearcoatRoughness: 0.5, bump: 0.25 },
+}
+
 /** A plate group: aluminium body + printed, embossed face. */
 export function plateMesh(text, state, opts = {}) {
     const g = geometries()
@@ -63,12 +91,16 @@ export function plateMesh(text, state, opts = {}) {
         metalness: 0.85,
         roughness: 0.35,
     })
-    const face = new THREE.MeshStandardMaterial({
+    const finish = FINISHES[design?.finish] ?? { roughness: 0.42, metalness: 0.25, clearcoat: 0, clearcoatRoughness: 0, bump: 2.2 }
+    const face = new THREE.MeshPhysicalMaterial({
         map: color,
         bumpMap: bump,
-        bumpScale: bump ? 2.2 : 0,
-        metalness: 0.25,
-        roughness: 0.42,
+        bumpScale: bump ? finish.bump : 0,
+        metalness: finish.metalness,
+        roughness: finish.roughness,
+        roughnessMap: finish.glitter ? glitter() : null,
+        clearcoat: finish.clearcoat,
+        clearcoatRoughness: finish.clearcoatRoughness,
         transparent: true,
         alphaTest: 0.5,
     })
