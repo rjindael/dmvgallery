@@ -8,6 +8,8 @@
     let { plates, filters, statuses, years } = $props()
 
     let f = $state(untrack(() => ({ ...filters })))
+    // on phones the less used filters fold away
+    let more = $state(untrack(() => !!(filters.status || filters.year || (filters.sort && filters.sort !== "featured"))))
     let states = $derived(Object.values(page.props.stateMap).filter(s => s.count > 0))
 
     function apply(changes = {}) {
@@ -42,21 +44,21 @@
                 {#each states as s}<option value={s.code}>{s.name}</option>{/each}
             </select>
         </label>
-        <label class="label">
+        <label class="label {more ? '' : 'max-sm:hidden'}">
             Status
             <select class="input w-full" bind:value={f.status} onchange={() => apply()}>
                 <option value="">All</option>
                 {#each statuses.filter(s => s !== "unknown") as s}<option value={s}>{STATUS[s]?.label ?? s}</option>{/each}
             </select>
         </label>
-        <label class="label">
+        <label class="label {more ? '' : 'max-sm:hidden'}">
             Year
             <select class="input w-full" bind:value={f.year} onchange={() => apply()}>
                 <option value={0}>All years</option>
                 {#each years as y}<option value={y}>{y}</option>{/each}
             </select>
         </label>
-        <label class="label">
+        <label class="label {more ? '' : 'max-sm:hidden'}">
             Sort by
             <select class="input w-full" bind:value={f.sort} onchange={() => apply()}>
                 <option value="featured">Explanations first</option>
@@ -66,6 +68,9 @@
             </select>
         </label>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-2 sm:col-span-2 lg:col-span-5">
+            <button type="button" class="text-sm text-link hover:underline sm:hidden" onclick={() => (more = !more)} aria-expanded={more}>
+                {more ? "Fewer filters" : "More filters"}
+            </button>
             <label class="flex items-center gap-2 text-sm text-ink">
                 <input type="checkbox" bind:checked={f.story} onchange={() => apply()} class="size-4 accent-link" />
                 Only plates with an explanation or reviewer comment
