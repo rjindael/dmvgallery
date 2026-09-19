@@ -5,6 +5,7 @@
     import StatusBadge from "../../components/StatusBadge.svelte"
     import Pagination from "../../components/Pagination.svelte"
     import { eraFor, eras } from "../../lib/plate-styles.js"
+    import { plateText } from "../../lib/plate.js"
 
     let { plate, crowd, favorite, similar = [], elsewhere = null } = $props()
     let user = $derived(page.props.auth?.user)
@@ -52,7 +53,7 @@
     </nav>
 
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <h1 class="title font-mono font-medium tracking-wide">{plate.text}</h1>
+        <h1 class="title font-mono font-medium tracking-wide">{plateText(plate.text, plate.state_code)}</h1>
         <StatusBadge status={plate.status} />
     </div>
     <p class="mt-1 text-lg">
@@ -83,7 +84,7 @@
                 <div class="panel-body">
                     <table class="record">
                         <tbody>
-                            <tr><th scope="row">Plate</th><td class="font-mono font-medium">{plate.text}</td></tr>
+                            <tr><th scope="row">Plate</th><td class="font-mono font-medium">{plateText(plate.text, plate.state_code)}</td></tr>
                             <tr><th scope="row">State</th><td><Link href="/states/{plate.state.slug}" class="link">{plate.state.name}</Link></td></tr>
                             <tr><th scope="row">Status</th><td><StatusBadge status={plate.status} /></td></tr>
                             <tr><th scope="row">Applicant said</th><td>{plate.customer_meaning || "Not on file"}</td></tr>
