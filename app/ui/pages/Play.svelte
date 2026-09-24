@@ -2,7 +2,7 @@
     import { Link, page, router } from "circus"
     import Plate from "../components/Plate.svelte"
     import StatusBadge from "../components/StatusBadge.svelte"
-    import { stateInfo } from "../lib/plate.js"
+    import { plateText, stateInfo } from "../lib/plate.js"
 
     let { mode, plate = null, guess = null, crowd = null, score, players = null } = $props()
 
@@ -55,7 +55,7 @@
                 <div class="mx-auto max-w-sm"><Plate text={plate.text} code={plate.state_code} year={plate.year} /></div>
                 <table class="record mt-5">
                     <tbody>
-                        <tr><th scope="row">Requested plate</th><td class="font-mono font-medium">{plate.text}</td></tr>
+                        <tr><th scope="row">Requested plate</th><td class="font-mono font-medium">{plateText(plate.text, plate.state_code)}</td></tr>
                         <tr><th scope="row">Applicant said</th><td>{plate.customer_meaning}</td></tr>
                         {#if mode === "reveal"}
                             <tr><th scope="row">Your decision</th><td>{guess.denied ? "Deny" : "Approve"}</td></tr>
