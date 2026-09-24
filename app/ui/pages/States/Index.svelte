@@ -32,8 +32,8 @@
                         <th class="text-right">Records</th>
                         <th class="text-right">Denied</th>
                         <th class="text-right">Banned</th>
-                        <th class="text-right">Approved</th>
-                        <th class="text-right">Recalled</th>
+                        <th class="hidden text-right sm:table-cell">Approved</th>
+                        <th class="hidden text-right sm:table-cell">Recalled</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -44,8 +44,8 @@
                             <td class="text-right font-medium">{s.plates ? n(s.plates) : "N/A"}</td>
                             <td class="text-right">{n(s.denied)}</td>
                             <td class="text-right">{n(s.banned)}</td>
-                            <td class="text-right">{n(s.approved)}</td>
-                            <td class="text-right">{n(s.recalled)}</td>
+                            <td class="hidden text-right sm:table-cell">{n(s.approved)}</td>
+                            <td class="hidden text-right sm:table-cell">{n(s.recalled)}</td>
                         </tr>
                     {/each}
                 </tbody>
