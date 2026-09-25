@@ -2,7 +2,7 @@
     import { Link, page } from "circus"
     import Plate from "./Plate.svelte"
     import StatusBadge from "./StatusBadge.svelte"
-    import { stateInfo } from "../lib/plate.js"
+    import { plateText, stateInfo } from "../lib/plate.js"
 
     let { plate, story = true } = $props()
     let state = $derived(stateInfo(page.props.stateMap, plate.state_code))
@@ -11,7 +11,7 @@
 <Link href="/plates/{plate.id}" class="group block border border-line bg-surface p-3 text-ink no-underline transition hover:border-link">
     <Plate text={plate.text} code={plate.state_code} year={plate.year} />
     <div class="mt-2.5 flex items-center justify-between gap-2">
-        <span class="font-mono text-[15px] font-medium tracking-wide text-heading group-hover:text-link">{plate.text}</span>
+        <span class="font-mono text-[15px] font-medium tracking-wide text-heading group-hover:text-link">{plateText(plate.text, plate.state_code)}</span>
         <StatusBadge status={plate.status} />
     </div>
     <div class="text-sm text-muted">{state.name}{plate.year ? `, ${plate.year}` : ""}</div>
