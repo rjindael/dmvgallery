@@ -39,6 +39,7 @@ class GameController:
                     "guess": {"denied": guess.denied, "correct": guess.correct},
                     "crowd": {"guesses": plate.guesses_count, "denied": plate.guesses_denied},
                     "score": score(request.session),
+                    "leaders": lambda: stats.leaderboard(),
                 }, title="Review Game")
 
         q = playable().where_raw(
@@ -50,13 +51,14 @@ class GameController:
             )
         plate = q.in_random_order().first()
         if plate is None:
-            return render("Play", {"mode": "done", "score": score(request.session)}, title="Review Game")
+            return render("Play", {"mode": "done", "score": score(request.session), "leaders": lambda: stats.leaderboard()}, title="Review Game")
         shown = {k: v for k, v in plate.to_dict().items() if k not in HIDDEN_UNTIL_GUESSED}
         return render("Play", {
             "mode": "guess",
             "plate": shown,
             "score": score(request.session),
             "players": lambda: stats.players(),
+            "leaders": lambda: stats.leaderboard(),
         }, title="Review Game")
 
     def guess(self, request, plate: Plate):
