@@ -8,7 +8,7 @@
     let max = $derived(Math.max(1, ...rows.map(r => r.value)))
     let hover = $state(null)
 
-    const row = "grid grid-cols-[minmax(7rem,15rem)_1fr_auto] items-center gap-3 px-1 py-1 text-sm leading-snug text-ink no-underline"
+    const row = "grid grid-cols-[minmax(0,38%)_1fr_auto] sm:grid-cols-[minmax(7rem,15rem)_1fr_auto] items-center gap-2 sm:gap-3 px-1 py-1 text-sm leading-snug text-ink no-underline"
 </script>
 
 {#snippet bar(r, i)}
@@ -17,7 +17,7 @@
         <span class="absolute inset-y-0 left-0 transition-[width] duration-500"
             style="width: max(2px, {(r.value / max) * 100}%); background: {color}; opacity: {hover === null || hover === i ? 1 : 0.55}"></span>
     </span>
-    <span class="w-16 text-right text-sm tabular-nums text-heading">{format(r.value)}{unit}</span>
+    <span class="w-14 text-right text-sm tabular-nums text-heading sm:w-16">{format(r.value)}{unit}</span>
 {/snippet}
 
 <div class="space-y-1.5">

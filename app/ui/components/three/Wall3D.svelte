@@ -1,7 +1,7 @@
 <script>
     import { onMount } from "svelte"
     import { page, router } from "circus"
-    import { STATUS, stateInfo } from "../../lib/plate.js"
+    import { plateText, STATUS, stateInfo } from "../../lib/plate.js"
     import {
         PH, PW, THREE, environment, fontsReady, plateMesh, setupRenderer, webglAvailable,
     } from "../../lib/three-plate.js"
@@ -276,7 +276,7 @@
         </div>
         {#if hovered}
             <div class="pointer-events-none absolute bottom-4 left-1/2 w-max max-w-[90%] -translate-x-1/2 overflow-hidden border border-band/45 bg-surface text-left shadow-md">
-                <div class="bg-band px-3 py-1 font-mono text-sm font-bold text-white">{hovered.text}</div>
+                <div class="bg-band px-3 py-1 font-mono text-sm font-bold text-white">{plateText(hovered.text, hovered.state_code)}</div>
                 <div class="px-3 py-2 text-sm">
                     <div class="text-ink">{stateInfo(page.props.stateMap, hovered.state_code).name}{hovered.year ? `, ${hovered.year}` : ""} · {(STATUS[hovered.status] ?? STATUS.unknown).label}</div>
                     {#if hovered.customer_meaning}<div class="mt-1 text-muted">Applicant: {hovered.customer_meaning}</div>{/if}
