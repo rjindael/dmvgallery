@@ -22,6 +22,11 @@ export function stateInfo(states, code) {
     return (states && states[code]) || { ...FALLBACK, code }
 }
 
+/** Plate text for reading: california's symbol keys come out as the symbols. */
+export function plateText(text, code) {
+    return display(text, code)
+}
+
 export function display(text, code) {
     if (!text) return ""
     if (code !== "CA") return text

@@ -1,6 +1,7 @@
 <script>
     import { Link, page, router } from "circus"
     import { theme, toggleTheme } from "../lib/theme.svelte.js"
+    import ThemeToggle from "../components/ThemeToggle.svelte"
 
     let { children } = $props()
     let user = $derived(page.props.auth?.user)
@@ -61,9 +62,7 @@
                 </select>
                 <button class="h-9 border border-l-0 border-[#555] bg-[#222] px-3 text-sm text-white hover:bg-[#333]">Search</button>
             </form>
-            <button onclick={toggleTheme} class="hidden border border-[#555] px-3 py-1.5 text-sm hover:border-white md:block" aria-pressed={theme.dark}>
-                {theme.dark ? "☀ Light" : "☾ Dark"}
-            </button>
+            <ThemeToggle class="hidden h-9 w-9 items-center justify-center border border-[#555] hover:border-white md:flex" />
             <div class="hidden items-center gap-4 text-sm md:flex">
                 {#if user}
                     <Link href="/favorites" class="text-white no-underline hover:underline">Saved plates</Link>
@@ -126,7 +125,8 @@
 
     <footer class="mt-12 border-t border-line bg-wash text-sm text-muted">
         <div class="mx-auto grid max-w-6xl gap-3 px-4 py-6 sm:px-6">
-            <div class="flex flex-wrap gap-x-5 gap-y-1">
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+                <ThemeToggle class="-ml-1 flex h-8 w-8 items-center justify-center text-link hover:text-link-dark" />
                 <Link href="/about" class="link">About</Link>
                 <Link href="/sources" class="link">Sources</Link>
                 <a href="/api/plates" class="link" data-native>API</a>
