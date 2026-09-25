@@ -117,6 +117,17 @@ def approval_rate(state="CA"):
     ))
 
 
+def leaderboard(limit=10):
+    """Signed in players with at least ten calls, by how many they got right."""
+    return cache.remember("stats:leaderboard", 60, lambda: select(
+        "SELECT u.name, count(*) AS calls, sum(g.correct::int) AS correct, "
+        "round(avg(g.correct::int) * 100) AS accuracy "
+        "FROM guesses g JOIN users u ON u.id = g.user_id "
+        "GROUP BY u.id HAVING count(*) >= 10 ORDER BY correct DESC, accuracy DESC, u.id LIMIT %s",
+        [limit],
+    ))
+
+
 def players():
     return cache.remember("stats:players", 300, lambda: select(
         "SELECT count(*) AS guesses, count(DISTINCT session_id) AS players, "
