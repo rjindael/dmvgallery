@@ -4,7 +4,8 @@
     import StatusBadge from "../components/StatusBadge.svelte"
     import { plateText, stateInfo } from "../lib/plate.js"
 
-    let { mode, plate = null, guess = null, crowd = null, score, players = null } = $props()
+    let { mode, plate = null, guess = null, crowd = null, score, players = null, leaders = [] } = $props()
+    let user = $derived(page.props.auth?.user)
 
     let busy = $state(false)
     let info = $derived(plate ? stateInfo(page.props.stateMap, plate.state_code) : null)
@@ -100,4 +101,27 @@
             </p>
         {/if}
     {/if}
+
+    <section class="panel mt-8">
+        <div class="panel-head">Leaderboard</div>
+        <div class="panel-body">
+            {#if leaders.length}
+                <table class="table">
+                    <thead><tr><th class="w-10">#</th><th>Player</th><th class="text-right">Correct</th><th class="text-right">Accuracy</th></tr></thead>
+                    <tbody>
+                        {#each leaders as l, i}
+                            <tr class={user && l.name === user.name ? "bg-highlight font-medium" : ""}>
+                                <td>{i + 1}</td><td>{l.name}</td><td class="text-right">{l.correct.toLocaleString()} of {l.calls.toLocaleString()}</td><td class="text-right">{l.accuracy}%</td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
+            {:else}
+                <p class="text-sm">Nobody's on the board yet. Ten calls gets you on it.</p>
+            {/if}
+            {#if !user}
+                <p class="mt-3 text-sm text-muted"><Link href="/login" class="link">Sign in</Link> to show up on the leaderboard.</p>
+            {/if}
+        </div>
+    </section>
 </div>
