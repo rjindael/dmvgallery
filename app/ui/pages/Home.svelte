@@ -5,7 +5,7 @@
     import TileMap from "../components/TileMap.svelte"
     import StatTile from "../components/StatTile.svelte"
     import StatusBadge from "../components/StatusBadge.svelte"
-    import { stateInfo } from "../lib/plate.js"
+    import { plateText, stateInfo } from "../lib/plate.js"
 
     let { overview, states, featured, fresh = [], stories = [], patterns = [] } = $props()
 
@@ -62,7 +62,7 @@
                     <div class="mx-auto max-w-xs"><Plate text={featured.text} code={featured.state_code} year={featured.year} /></div>
                     <table class="record mt-4">
                         <tbody>
-                            <tr><th scope="row">Plate</th><td class="font-mono font-medium">{featured.text}</td></tr>
+                            <tr><th scope="row">Plate</th><td class="font-mono font-medium">{plateText(featured.text, featured.state_code)}</td></tr>
                             <tr><th scope="row">State</th><td>{featuredState.name}{featured.year ? `, ${featured.year}` : ""}</td></tr>
                             <tr><th scope="row">Status</th><td><StatusBadge status={featured.status} /></td></tr>
                             {#if featured.customer_meaning}<tr><th scope="row">Applicant said</th><td>{featured.customer_meaning}</td></tr>{/if}

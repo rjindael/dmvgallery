@@ -3,6 +3,7 @@
     import { Link, page, router } from "circus"
     import Plate3D from "../components/three/Plate3D.svelte"
     import PlateGrid from "../components/PlateGrid.svelte"
+    import { plateText } from "../lib/plate.js"
 
     let { q, state: startState, result } = $props()
 
@@ -106,7 +107,7 @@
                 <p class="-mt-1 mb-3 text-sm text-muted">Each of these has been rejected on its own.</p>
                 <ul class="flex flex-wrap gap-x-5 gap-y-1">
                     {#each result.contains as c}
-                        <li><Link href="/plates/{c.id}" class="link font-mono">{c.text}</Link> <span class="text-sm text-muted">({c.state_code})</span></li>
+                        <li><Link href="/plates/{c.id}" class="link font-mono">{plateText(c.text, c.state_code)}</Link> <span class="text-sm text-muted">({c.state_code})</span></li>
                     {/each}
                 </ul>
             </section>
