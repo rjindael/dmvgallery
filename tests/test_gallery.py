@@ -322,3 +322,17 @@ def test_stats_approval_rate_switches_state(client):
     assert props["approval"]["state"] == "CA" and props["approval"]["rows"][0]["plates"] == 12
     # an unknown state falls back to one that has data
     assert client.get("/stats?approval=ZZ", circus=True).json()["props"]["approval"]["state"] == "CA"
+
+
+def test_leaderboard_needs_ten_calls(client):
+    from srv import cache
+    from srv.db.connection import execute, scalar
+    cache.forget_prefix("stats:")
+    add(rows=[{"text": f"L{i}", "status": "denied", "meaning": "x"} for i in range(12)])
+    uid = scalar("INSERT INTO users (name, email, password) VALUES ('Pat', 'pat@example.com', 'x') RETURNING id")
+    ids = [r["id"] for r in table("plates").select("id").order_by("id").get()]
+    for n, pid in enumerate(ids[:11]):
+        execute("INSERT INTO guesses (plate_id, user_id, session_id, denied, correct) VALUES (%s, %s, 's', true, %s)", [pid, uid, n % 2 == 0])
+    from app import stats
+    board = stats.leaderboard()
+    assert board[0]["name"] == "Pat" and board[0]["calls"] == 11 and board[0]["correct"] == 6
