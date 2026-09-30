@@ -37,16 +37,16 @@ export const STYLES = {
     AL: [era("AL", "2020", "Sunrise beach", 2020, null, { ink: "#151515", cy: 0.535, cap: 0.46, width: 0.88, edge: "#e9dfb4", font: "Plate Flat", finish: "flat" })],
     AZ: [era("AZ", "1996", "Sunset", 1996, null, { ink: "#2d6b7a", cy: 0.5, cap: 0.47, cx: 0.54, width: 0.76, edge: "#e6dcc0" })],
     CA: [
-        ca("1963", "Black and gold", 1963, 1969, { ink: "#e3ad1b", cy: 0.612, cap: 0.46, edge: "#202020", finish: "paint" }),
-        ca("1970", "Blue and gold", 1970, 1982, { ink: "#f2cf1c", cy: 0.617, cap: 0.47, edge: "#1d58c4", finish: "paint" }),
-        ca("1982", "Sunset", 1982, 1987, { ink: "#1c2766", cy: 0.603, cap: 0.44, edge: "#dad4c4", finish: "sheeting" }),
-        ca("1987", "Red block", 1987, 1993, { ink: "#1d2a76", cy: 0.615, cap: 0.47, edge: "#d9d9d9", finish: "sheeting" }),
+        ca("1963", "Black and gold", 1963, 1968, { ink: "#e3ad1b", cy: 0.612, cap: 0.46, edge: "#202020", finish: "paint" }),
+        ca("1969", "Blue and gold", 1969, 1981, { ink: "#f2cf1c", cy: 0.617, cap: 0.47, edge: "#1d58c4", finish: "paint" }),
+        ca("1982", "The Golden State", 1982, 1986, { ink: "#1c2766", cy: 0.603, cap: 0.44, edge: "#dad4c4", finish: "sheeting" }),
+        ca("1987", "Red script, sticker boxes", 1987, 1992, { ink: "#1d2a76", cy: 0.625, cap: 0.47, edge: "#d9d9d9", finish: "sheeting" }),
         ca("1993", "Red script", 1993, 2010, { ink: "#1f2a64", cy: 0.615, cap: 0.45, edge: "#e6e6e6", finish: "sheeting" }),
         ca("2011", "Red script, dmv.ca.gov", 2011, null, { ink: "#22305f", cy: 0.6, cap: 0.45, edge: "#e2e2e2", finish: "sheeting" }),
     ],
     CO: [
-        era("CO", "1992", "Green mountains", 1992, 2017, { ink: "#f1f1ec", cy: 0.475, cap: 0.44, edge: "#1d6b5c", finish: "paint" }),
-        era("CO", "2018", "White mountains", 2018, null, { ink: "#0f3d2f", cy: 0.525, cap: 0.44, edge: "#d7dde0" }),
+        era("CO", "1982", "Green mountains on white", 1982, 1999, { ink: "#f1f1ec", cy: 0.475, cap: 0.44, edge: "#1d6b5c", finish: "paint" }),
+        era("CO", "2000", "White mountains on green", 2000, null, { ink: "#0f3d2f", cy: 0.525, cap: 0.44, edge: "#d7dde0" }),
     ],
     DC: [
         era("DC", "2002", "Taxation Without Representation", 2002, 2012, { ink: "#1e2f9d", cy: 0.515, cap: 0.46, width: 0.9 }),
