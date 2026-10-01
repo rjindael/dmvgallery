@@ -35,7 +35,7 @@ const era = (code, slug, name, from, to, extra) => ({
 
 export const STYLES = {
     AL: [era("AL", "2020", "Sunrise beach", 2020, null, { ink: "#151515", cy: 0.535, cap: 0.46, width: 0.88, edge: "#e9dfb4", font: "Plate Flat", finish: "flat" })],
-    AZ: [era("AZ", "1996", "Sunset", 1996, null, { ink: "#2d6b7a", cy: 0.5, cap: 0.47, cx: 0.54, width: 0.76, edge: "#e6dcc0" })],
+    AZ: [era("AZ", "1996", "Desert sunset", 1996, null, { ink: "#2d6b7a", cy: 0.5, cap: 0.47, cx: 0.54, width: 0.76, edge: "#e6dcc0", finish: "flat" })],
     CA: [
         ca("1963", "Black and gold", 1963, 1968, { ink: "#e3ad1b", cy: 0.612, cap: 0.46, edge: "#202020", finish: "paint" }),
         ca("1969", "Blue and gold", 1969, 1981, { ink: "#f2cf1c", cy: 0.617, cap: 0.47, edge: "#1d58c4", finish: "paint" }),
