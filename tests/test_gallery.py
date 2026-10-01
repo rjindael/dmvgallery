@@ -336,3 +336,13 @@ def test_leaderboard_needs_ten_calls(client):
     from app import stats
     board = stats.leaderboard()
     assert board[0]["name"] == "Pat" and board[0]["calls"] == 11 and board[0]["correct"] == 6
+
+
+def test_gallery_grid_pages_and_3d_is_optional(client):
+    add(rows=[{"text": f"G{i}", "status": "denied"} for i in range(45)])
+    grid = client.get("/wall", circus=True).json()["props"]
+    assert grid["view"] == "grid" and grid["grid"]["total"] == 45 and len(grid["grid"]["data"]) == 40
+    page2 = client.get("/wall?page=2", circus=True).json()["props"]["grid"]["data"]
+    assert len(page2) == 5 and not {p["id"] for p in page2} & {p["id"] for p in grid["grid"]["data"]}
+    corridor = client.get("/wall?view=3d", circus=True).json()["props"]
+    assert corridor["view"] == "3d" and len(corridor["plates"]) == 45 and "grid" not in corridor
