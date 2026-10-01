@@ -1,7 +1,8 @@
 from app import stats
-from app.controllers.shared import cards, random_plates
+from app.controllers.shared import card_page, cards, random_plates
+from app.models.plate import Plate
 from app.models.source import Source
-from srv.view import lazy, render
+from srv.view import render
 
 
 class HomeController:
@@ -44,7 +45,12 @@ class HomeController:
         }, title="Sources", head={"description": "Public records releases used by DMV Gallery, with links to the original files."})
 
     def wall(self, request):
-        return render("Wall", {"plates": cards(random_plates(64)), "more": lazy(lambda: cards(random_plates(64)))},
+        view = "3d" if request.input("view") == "3d" else "grid"
+        if view == "3d":
+            return render("Wall", {"view": view, "plates": cards(random_plates(64))}, title="Gallery")
+        # a fixed shuffle: states come mixed together, and page 2 is always the same page 2
+        shuffled = Plate.query().order_by_raw("mod(id * 2654435761, 4294967296)")
+        return render("Wall", {"view": view, "grid": card_page(request.paginate(shuffled, per_page=40, max_per_page=80))},
                       title="Gallery")
 
     def about(self, request):
