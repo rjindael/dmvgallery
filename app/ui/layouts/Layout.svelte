@@ -1,6 +1,5 @@
 <script>
     import { Link, page, router } from "circus"
-    import { theme, toggleTheme } from "../lib/theme.svelte.js"
     import ThemeToggle from "../components/ThemeToggle.svelte"
 
     let { children } = $props()
@@ -60,9 +59,8 @@
                     <option value="">All</option>
                     {#each states as s}<option value={s.code} title={s.name}>{s.code}</option>{/each}
                 </select>
-                <button class="h-9 border border-l-0 border-[#555] bg-[#222] px-3 text-sm text-white hover:bg-[#333]">Search</button>
+                <button class="flex h-9 w-10 items-center justify-center border border-l-0 border-[#555] bg-[#222] text-white hover:bg-[#333]" aria-label="Search"><svg viewBox="0 0 24 24" class="size-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg></button>
             </form>
-            <ThemeToggle class="hidden h-9 w-9 items-center justify-center border border-[#555] hover:border-white md:flex" />
             <div class="hidden items-center gap-4 text-sm md:flex">
                 {#if user}
                     <Link href="/favorites" class="text-white no-underline hover:underline">Saved plates</Link>
@@ -94,13 +92,12 @@
                     <option value="">All</option>
                     {#each states as s}<option value={s.code}>{s.code}</option>{/each}
                 </select>
-                <button class="btn btn-primary border-l-0 px-3">Search</button>
+                <button class="btn btn-primary border-l-0 px-3" aria-label="Search"><svg viewBox="0 0 24 24" class="size-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg></button>
             </form>
             <div class="mt-2 grid">
                 {#each nav as [href, label]}
                     <Link {href} class="border-b border-soft py-2 no-underline {active(href) ? 'font-medium text-heading' : 'text-link'}">{label}</Link>
                 {/each}
-                <button class="border-b border-soft py-2 text-left text-link" onclick={toggleTheme}>{theme.dark ? "Light mode" : "Dark mode"}</button>
                 {#if user}
                     <Link href="/favorites" class="border-b border-soft py-2 text-link no-underline">Saved plates</Link>
                     <button class="py-2 text-left text-link" onclick={() => router.post("/logout")}>Sign out</button>
