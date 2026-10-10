@@ -739,13 +739,17 @@ def mi(files):
                 m = MI_LINE.match(line.strip())
                 if not m or m.group(1) == "Bad":
                     continue
-                scope = m.group(2).strip()
-                yield {
-                    "text": m.group(1),
-                    "status": "banned",
-                    "year": 2022,
-                    "reason": None if scope == "All" else f"Banned on {scope}",
-                }
+                yield {"text": m.group(1), "status": "banned", "year": 2022, "reason": _mi_scope(m.group(2).strip())}
+
+
+def _mi_scope(scope):
+    """Most entries are banned everywhere. The rest only on one specialty plate,
+    which michigan calls a "special cause" (the fundraiser plates)."""
+    if scope == "All":
+        return None
+    if scope.startswith("Special Cause:"):
+        return f"Not allowed on the {scope.split(':', 1)[1].strip()} specialty plate"
+    return f"Not allowed on {scope[0].lower() + scope[1:]}"
 
 
 # 2012 "banned plates" requests collected by governmentattic.org. These were
