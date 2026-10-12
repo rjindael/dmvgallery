@@ -1,6 +1,8 @@
 <script>
     import { Link, page, router } from "circus"
     import ThemeToggle from "../components/ThemeToggle.svelte"
+    import { plateEra, setPlateYear } from "../lib/era.svelte.js"
+    import { DESIGN_YEARS } from "../lib/plate-styles.js"
 
     let { children } = $props()
     let user = $derived(page.props.auth?.user)
@@ -128,6 +130,13 @@
                 <Link href="/sources" class="link">Sources</Link>
                 <a href="/api/plates" class="link" data-native>API</a>
                 <a href="https://github.com/rjindael/dmvgallery" class="link">Source code</a>
+                <label class="ml-auto flex items-center gap-2">
+                    Plate designs
+                    <select class="input h-8 text-sm" value={plateEra.year ?? ""} onchange={e => setPlateYear(Number(e.currentTarget.value))}>
+                        <option value="">As issued</option>
+                        {#each DESIGN_YEARS as y}<option value={y}>As of {y}</option>{/each}
+                    </select>
+                </label>
             </div>
             <p>
                 All records were obtained through public records requests to state motor vehicle agencies. This site is not affiliated with
