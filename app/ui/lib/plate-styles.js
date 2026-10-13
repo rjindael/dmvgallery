@@ -12,6 +12,8 @@
 //           (reflective film, a little glitter) or flat (printed, no emboss)
 //   from/to years the design was issued (to: null = still current)
 
+import { plateEra } from "./era.svelte.js"
+
 const img = import.meta.glob("../assets/plates/*/*.webp", { eager: true, import: "default" })
 const at = (code, file) => img[`../assets/plates/${code}/${file}.webp`]
 
@@ -69,8 +71,12 @@ export function eras(code) {
     return STYLES[code] || []
 }
 
-/** The design a plate was issued on: by slug if asked for, else by year, else the current one. */
+/**
+ * The design a plate was issued on: by slug if asked for, else by year, else the current one.
+ * The footer's site-wide year (if set) wins over the plate's own year.
+ */
 export function eraFor(code, year = null, slug = null) {
+    if (!slug && plateEra.year) year = plateEra.year
     const list = eras(code)
     if (!list.length) return null
     if (slug) {
@@ -83,3 +89,6 @@ export function eraFor(code, year = null, slug = null) {
     }
     return list.find(e => e.to == null) || list[list.length - 1]
 }
+
+/** The years where at least one state switched designs, for the site-wide picker. */
+export const DESIGN_YEARS = [...new Set(Object.values(STYLES).flat().map(e => e.from))].sort((a, b) => a - b)
