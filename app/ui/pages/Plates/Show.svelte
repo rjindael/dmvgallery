@@ -1,26 +1,52 @@
 <script>
     import { Link, page, router } from "circus"
-    import Plate3D from "../../components/three/Plate3D.svelte"
+    import Plate from "../../components/Plate.svelte"
     import PlateGrid from "../../components/PlateGrid.svelte"
     import StatusBadge from "../../components/StatusBadge.svelte"
     import Pagination from "../../components/Pagination.svelte"
     import { eraFor, eras } from "../../lib/plate-styles.js"
-    import { plateText } from "../../lib/plate.js"
+    import { drawPlate, fontsReady, plateText } from "../../lib/plate.js"
 
     let { plate, crowd, favorite, similar = [], elsewhere = null } = $props()
     let user = $derived(page.props.auth?.user)
     let copied = $state(false)
     let designs = $derived(eras(plate.state_code))
-    // pick a year and the plate redraws on whatever design was issued then
-    let pickedYear = $state(null)
-    let shownYear = $derived(pickedYear ?? plate.year ?? new Date().getFullYear())
-    let design = $derived(eraFor(plate.state_code, shownYear))
-    let yearChoices = $derived.by(() => {
-        if (designs.length < 2) return []
-        const out = []
-        for (let y = new Date().getFullYear(); y >= Math.min(...designs.map(d => d.from)); y--) out.push(y)
-        return out
-    })
+    // the picker lists each design period once; picking one redraws the plate on it
+    let pickedSlug = $state(null)
+    let design = $derived(eraFor(plate.state_code, plate.year, pickedSlug))
+    const span = d => `${d.from}–${d.to ?? "present"}`
+
+    // 2d or 3d, remembered between visits
+    let view = $state((() => {
+        try {
+            return localStorage.getItem("plate-view") === "3d" ? "3d" : "2d"
+        } catch {
+            return "2d"
+        }
+    })())
+    function setView(v) {
+        view = v
+        try {
+            localStorage.setItem("plate-view", v)
+        } catch {}
+    }
+    let viewer = $state()
+    // three.js only loads once someone switches to 3d
+    let Plate3D = $derived(view === "3d" ? import("../../components/three/Plate3D.svelte") : null)
+    async function download() {
+        let url
+        if (view === "3d") {
+            url = viewer?.snapshot()
+        } else {
+            await fontsReady()
+            url = drawPlate(document.createElement("canvas"), plate.text, { code: plate.state_code }, { era: design, scale: 4 }).toDataURL("image/png")
+        }
+        if (!url) return
+        const a = document.createElement("a")
+        a.href = url
+        a.download = `${plate.text.replace(/[^A-Za-z0-9]+/g, "_")}-${plate.state_code}.png`
+        a.click()
+    }
 
     let agency = $derived(page.props.stateMap[plate.state_code]?.agency ?? `${plate.state.name} motor vehicle agency`)
     let outcome = $derived.by(() => {
@@ -66,17 +92,33 @@
     <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div class="space-y-6">
             <section class="box bg-wash">
-                <Plate3D text={plate.text} code={plate.state_code} year={plate.year} era={design} height="h-64 sm:h-80" />
-                {#if yearChoices.length}
-                    <div class="border-t border-line bg-surface px-4 py-2.5 text-sm">
+                {#if view === "3d"}
+                    {#await Plate3D}
+                        <div class="h-64 sm:h-80"></div>
+                    {:then mod}
+                        {@const Viewer = mod.default}
+                        <Viewer bind:this={viewer} text={plate.text} code={plate.state_code} year={plate.year} era={design} height="h-64 sm:h-80" />
+                    {/await}
+                {:else}
+                    <div class="mx-auto max-w-xl p-4 sm:p-8"><Plate text={plate.text} code={plate.state_code} year={plate.year} era={design} /></div>
+                {/if}
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-2.5 text-sm">
+                    <div class="flex" role="group" aria-label="View">
+                        {#each [["2d", "2D"], ["3d", "3D"]] as [v, label], i}
+                            <button type="button" onclick={() => setView(v)} aria-pressed={view === v}
+                                class="h-8 border px-3 {i ? '-ml-px' : ''} {view === v ? 'border-link bg-link text-on-link' : 'border-line text-link hover:border-link'}">{label}</button>
+                        {/each}
+                    </div>
+                    {#if designs.length > 1}
                         <label class="flex items-center gap-2 text-muted">
                             Plate year
-                            <select class="input h-8 text-sm" value={shownYear} onchange={e => (pickedYear = +e.currentTarget.value)}>
-                                {#each yearChoices as y}<option value={y}>{y}</option>{/each}
+                            <select class="input h-8 text-sm" value={design.slug} onchange={e => (pickedSlug = e.currentTarget.value)}>
+                                {#each designs as d (d.slug)}<option value={d.slug}>{span(d)}</option>{/each}
                             </select>
                         </label>
-                    </div>
-                {/if}
+                    {/if}
+                    <button type="button" onclick={download} class="text-link hover:underline">Download PNG</button>
+                </div>
             </section>
 
             <section class="panel">

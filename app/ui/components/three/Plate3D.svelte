@@ -3,6 +3,7 @@
     import { page } from "circus"
     import Plate from "../Plate.svelte"
     import { stateInfo } from "../../lib/plate.js"
+    import { plateEra } from "../../lib/era.svelte.js"
     import {
         PH, PW, THREE, environment, fontsReady, plateMesh, reducedMotion, setupRenderer, webglAvailable,
     } from "../../lib/three-plate.js"
@@ -225,7 +226,7 @@
 
     $effect(() => {
         // rebuild the texture when the text or state changes (e.g. the plate checker)
-        text, code, year, era
+        text, code, year, era, plateEra.year
         api?.rebuild()
     })
 
