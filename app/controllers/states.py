@@ -1,6 +1,6 @@
 from app import stats
 from app.data.states import NO_RECORDS
-from app.controllers.shared import card_page, cards
+from app.controllers.shared import card_page, cards, year_records
 from app.models.plate import Plate
 from app.models.source import Source
 from app.models.state import State
@@ -23,6 +23,7 @@ class StateController:
             "missing": NO_RECORDS.get(state.code),
             "sources": [{**s.to_dict(), "years": s.years} for s in sources],
             "years": lambda: stats.by_year(state.code),
+            "year_records": lambda: year_records(request, state.code),
             "reasons": lambda: stats.reasons(state.code, 8),
             "stories": lambda: cards(Plate.in_state(state.code).with_story().in_random_order().limit(6).get()),
             "plates": lambda: card_page(request.paginate(Plate.in_state(state.code).order_by("text").order_by("id"), per_page=24)),
