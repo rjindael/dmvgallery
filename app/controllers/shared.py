@@ -21,6 +21,24 @@ def cards(plates):
     return [card(p) for p in plates]
 
 
+STATUSES_SHOWN = ("denied", "banned", "approved", "recalled")
+
+
+def year_records(request, state=None):
+    """The records behind one bar of the by-year chart: ?year=, ?ystatus=, paged with ?ypage=."""
+    year = request.int("year", 0)
+    if not year:
+        return None
+    status = request.input("ystatus") if request.input("ystatus") in STATUSES_SHOWN else ""
+    q = Plate.query().where("year", year)
+    if state:
+        q = q.where("state_code", state)
+    if status:
+        q = q.where("status", status)
+    page = request.paginate(q.order_by("state_code").order_by("text").order_by("id"), per_page=24, name="ypage")
+    return {"year": year, "status": status, **card_page(page)}
+
+
 def card_page(paginator):
     """A paginator with its plates trimmed down to cards."""
     return {**paginator.to_dict(), "data": cards(paginator.items)}
