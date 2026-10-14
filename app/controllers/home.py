@@ -1,5 +1,5 @@
 from app import stats
-from app.controllers.shared import card_page, cards, random_plates
+from app.controllers.shared import card_page, cards, random_plates, year_records
 from app.models.plate import Plate
 from app.models.source import Source
 from srv.view import render
@@ -31,6 +31,7 @@ class HomeController:
             "patterns": stats.patterns(),
             "everywhere": stats.everywhere(),
             "approval_states": stats.approval_states(),
+            "year_records": lambda: year_records(request),
             "approval": lambda: {"state": pick, "rows": stats.approval_rate(pick)},
             "players": stats.players(),
         }, title="Statistics")
