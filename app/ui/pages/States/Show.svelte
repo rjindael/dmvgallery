@@ -1,14 +1,18 @@
 <script>
-    import { Link, page } from "circus"
+    import { Link, page, router } from "circus"
     import Plate from "../../components/Plate.svelte"
     import PlateGrid from "../../components/PlateGrid.svelte"
     import Pagination from "../../components/Pagination.svelte"
     import StatTile from "../../components/StatTile.svelte"
     import YearColumns from "../../components/charts/YearColumns.svelte"
     import Bars from "../../components/charts/Bars.svelte"
+    import YearRecords from "../../components/YearRecords.svelte"
     import { eras } from "../../lib/plate-styles.js"
 
-    let { state, sources, missing = null, years = [], reasons = [], stories = [], plates = null } = $props()
+    let { state, sources, missing = null, years = [], reasons = [], stories = [], plates = null, year_records = null } = $props()
+    function pickYear(y) {
+        router.get(location.pathname, y === year_records?.year ? {} : { year: y }, { only: ["year_records"], preserveState: true, preserveScroll: true, replace: true })
+    }
     let agency = $derived(page.props.stateMap[state.code]?.agency)
     let designs = $derived(eras(state.code))
 </script>
@@ -56,7 +60,10 @@
             {#if years.length > 1}
                 <section class="panel">
                     <div class="panel-head">Records by Year</div>
-                    <div class="panel-body"><YearColumns {years} /></div>
+                    <div class="panel-body">
+                        <YearColumns {years} selected={year_records?.year} onselect={pickYear} />
+                        <p class="mt-2 text-xs text-muted">Click a year to see its records.</p>
+                    </div>
                 </section>
             {/if}
             {#if reasons.length}
@@ -68,6 +75,10 @@
                 </section>
             {/if}
         </div>
+
+        {#if year_records}
+            <div class="mt-6"><YearRecords data={year_records} path="/states/{state.slug}" /></div>
+        {/if}
 
         {#if stories.length}
             <section class="mt-10">
