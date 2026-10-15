@@ -2,7 +2,7 @@
     // stacked columns per year, by status
     import { STATUS_SERIES } from "./palette.js"
 
-    let { years = [], series = STATUS_SERIES } = $props()
+    let { years = [], series = STATUS_SERIES, selected = null, onselect = null } = $props()
 
     let present = $derived(series.filter(s => years.some(y => (y[s.key] ?? 0) > 0)))
     let max = $derived(Math.max(1, ...years.map(y => present.reduce((a, s) => a + (y[s.key] || 0), 0))))
@@ -55,7 +55,8 @@
                         <div class="pointer-events-none absolute inset-x-0 border-t border-soft" style="bottom: {(t / max) * H}px"></div>
                     {/each}
                     {#each years as y, i (y.year)}
-                        <button class="relative flex h-full flex-1 flex-col-reverse items-stretch gap-[2px] focus:outline-none"
+                        <button class="relative flex h-full flex-1 flex-col-reverse items-stretch gap-[2px] focus:outline-none {onselect ? 'cursor-pointer' : ''} {selected === y.year ? 'outline-2 outline-offset-1 outline-heading' : ''}"
+                            onclick={() => onselect?.(y.year)} aria-pressed={onselect ? selected === y.year : null}
                             onmouseenter={() => (hover = i)} onmouseleave={() => (hover = null)} onfocus={() => (hover = i)} onblur={() => (hover = null)}
                             aria-label="{y.year}: {present.map(s => `${y[s.key] || 0} ${s.label}`).join(', ')}">
                             {#each present as s, j}
