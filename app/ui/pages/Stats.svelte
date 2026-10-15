@@ -4,9 +4,13 @@
     import TileMap from "../components/TileMap.svelte"
     import Bars from "../components/charts/Bars.svelte"
     import YearColumns from "../components/charts/YearColumns.svelte"
+    import YearRecords from "../components/YearRecords.svelte"
     import { SERIES } from "../components/charts/palette.js"
 
-    let { overview, states, years, reasons, patterns, everywhere, approval, approval_states = [], players } = $props()
+    let { overview, states, years, reasons, patterns, everywhere, approval, approval_states = [], players, year_records = null } = $props()
+    function pickYear(y) {
+        router.get(location.pathname, y === year_records?.year ? {} : { year: y }, { only: ["year_records"], preserveState: true, preserveScroll: true, replace: true })
+    }
 
     const stateName = c => page.props.stateMap[c]?.name ?? c
     function pickApproval(code) {
@@ -43,12 +47,16 @@
             <section class="panel">
                 <div class="panel-head">Records by Year</div>
                 <div class="panel-body">
-                    <YearColumns {years} />
-                    <p class="mt-2 text-xs text-muted">Only records with a known year are counted. Big single-year spikes are states that released their whole list at once.</p>
+                    <YearColumns {years} selected={year_records?.year} onselect={pickYear} />
+                    <p class="mt-2 text-xs text-muted">Click a year to see its records. Only records with a known year are counted. Big single-year spikes are states that released their whole list at once.</p>
                 </div>
             </section>
         </div>
     </div>
+
+    {#if year_records}
+        <div class="mt-6"><YearRecords data={year_records} path="/stats" /></div>
+    {/if}
 
     <div class="mt-6 grid gap-6 lg:grid-cols-2">
         <section class="panel">
