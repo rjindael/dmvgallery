@@ -43,7 +43,7 @@ class HomeController:
                 {**s.to_dict(), "years": s.years, "state": {"name": s.state.name, "slug": s.state.slug} if s.state else None}
                 for s in rows
             ],
-        }, title="Sources", head={"description": "Public records releases used by DMV Gallery, with links to the original files."})
+        }, title="Data", head={"description": "Public records releases used by DMV Gallery, with links to the original files."})
 
     def wall(self, request):
         view = "3d" if request.input("view") == "3d" else "grid"
