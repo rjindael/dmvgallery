@@ -346,3 +346,13 @@ def test_gallery_grid_pages_and_3d_is_optional(client):
     assert len(page2) == 5 and not {p["id"] for p in page2} & {p["id"] for p in grid["grid"]["data"]}
     corridor = client.get("/wall?view=3d", circus=True).json()["props"]
     assert corridor["view"] == "3d" and len(corridor["plates"]) == 45 and "grid" not in corridor
+
+
+def test_year_records_filter_by_status(client):
+    from datetime import date
+    add(rows=[{"text": f"Y{i}", "status": "denied" if i % 2 else "approved", "requested_on": date(2016, 5, 1)} for i in range(10)])
+    props = client.get("/stats?year=2016", circus=True).json()["props"]
+    assert props["year_records"]["year"] == 2016 and props["year_records"]["total"] == 10
+    denied = client.get("/states/california?year=2016&ystatus=denied", circus=True).json()["props"]["year_records"]
+    assert denied["status"] == "denied" and denied["total"] == 5
+    assert client.get("/stats", circus=True).json()["props"]["year_records"] is None
