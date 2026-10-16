@@ -45,7 +45,7 @@ class PlateController:
             "filters": f,
             "statuses": STATUSES,
             "years": years,
-        }, title="Search")
+        }, title="Browse")
 
     def random(self, request):
         story = request.input("story") in ("1", "true")
