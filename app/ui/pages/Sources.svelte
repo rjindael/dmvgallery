@@ -16,7 +16,7 @@
 </script>
 
 <div class="page">
-    <h1 class="title">Sources</h1>
+    <h1 class="title">Data</h1>
     <p class="lede">
         {sources.length} public records releases, {total.toLocaleString()} plates in all. Most came from reporters and
         <a href="https://www.muckrock.com" class="link">MuckRock</a> users who filed requests with their state. Every release is
