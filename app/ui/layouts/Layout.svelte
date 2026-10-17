@@ -14,11 +14,11 @@
     let stateNames = $derived(Object.fromEntries(states.map(s => [s.code, s.name])))
 
     const nav = [
-        ["/plates", "Search"],
+        ["/plates", "Browse"],
         ["/states", "Map"],
         ["/check", "Lookup"],
         ["/stats", "Statistics"],
-        ["/sources", "Sources"],
+        ["/sources", "Data"],
         ["/wall", "Gallery"],
         ["/play", "Review Game"],
     ]
@@ -127,7 +127,7 @@
             <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
                 <ThemeToggle class="-ml-1 flex h-8 w-8 items-center justify-center text-link hover:text-link-dark" />
                 <Link href="/about" class="link">About</Link>
-                <Link href="/sources" class="link">Sources</Link>
+                <Link href="/sources" class="link">Data</Link>
                 <a href="/api/plates" class="link" data-native>API</a>
                 <a href="https://github.com/rjindael/dmvgallery" class="link">Source code</a>
                 <label class="ml-auto flex items-center gap-2">
