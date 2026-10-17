@@ -26,7 +26,7 @@
         <p>
             Each release, whether it's a spreadsheet, a CSV or text file, or a PDF, gets downloaded, parsed and loaded into a database. The
             releases are checked again every week and only re-imported when the file or the parser changes. You can find every one of
-            them, with a link to the original file, on the <Link href="/sources" class="link">Sources</Link> page.
+            them, with a link to the original file, on the <Link href="/sources" class="link">Data</Link> page.
         </p>
 
         <h2 class="h2">Plate images</h2>
