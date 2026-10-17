@@ -28,7 +28,7 @@
 
 <div class="page">
     <div class="flex flex-wrap items-end justify-between gap-4">
-        <h1 class="title">Search</h1>
+        <h1 class="title">Browse</h1>
         <a href="/plates/random{f.story ? '?story=1' : ''}" class="btn">Random plate</a>
     </div>
 
