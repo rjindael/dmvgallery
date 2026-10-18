@@ -55,7 +55,7 @@
 <div class="page">
     <h1 class="title">Lookup</h1>
     <p class="lede">
-        Check a plate against every denied application and banned list on file. It also catches common swaps like 0 for O and 1 for I.
+        Check a plate against every denied application and banned list on file.
     </p>
 
     <form onsubmit={submit} class="mt-5 grid gap-3 border border-line bg-wash p-4 sm:grid-cols-[16rem_14rem_auto]">
