@@ -28,6 +28,8 @@ def client(app):
 
 @pytest.fixture(autouse=True)
 def clean_tables(app):
+    from srv.http.middleware import reset_throttle
+    reset_throttle()
     yield
     tables = [r["tablename"] for r in connection.select(
         "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'circus_migrations'"
