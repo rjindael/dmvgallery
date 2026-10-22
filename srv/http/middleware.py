@@ -3,6 +3,8 @@ Middleware are plain callables: mw(request, next) -> Response.
 Parameterised ones are referenced by string, e.g. "throttle:60,1".
 """
 import hmac
+import logging
+import random
 import threading
 import time
 
@@ -10,6 +12,8 @@ from srv.config import config
 from srv.http.errors import HttpError
 from srv.http.response import JsonResponse, RedirectResponse, to_response
 from srv.http.session import CookieStore, store
+
+log = logging.getLogger("circus.http")
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -140,12 +144,47 @@ class _Window:
 _window = _Window()
 
 
+def _db_hit(key, limit, seconds):
+    """Same fixed window, kept in postgres so every worker and server shares the count."""
+    from srv.db import connection as db
+    row = db.select_one(
+        "INSERT INTO rate_limits AS r (key, window_start, hits) VALUES (%s, now(), 1) "
+        "ON CONFLICT (key) DO UPDATE SET "
+        "hits = CASE WHEN r.window_start <= now() - make_interval(secs => %s) THEN 1 ELSE r.hits + 1 END, "
+        "window_start = CASE WHEN r.window_start <= now() - make_interval(secs => %s) THEN now() ELSE r.window_start END "
+        "RETURNING hits, extract(epoch FROM (window_start + make_interval(secs => %s) - now()))::int AS reset",
+        [key, seconds, seconds, seconds],
+    )
+    if random.random() < 0.002:
+        db.execute("DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'")
+    return row["hits"] <= limit, max(0, limit - row["hits"]), max(0, row["reset"])
+
+
+def _hit(key, limit, seconds):
+    if config("app.throttle_store", "memory") == "database":
+        try:
+            return _db_hit(key, limit, seconds)
+        except Exception as e:  # no table yet (before migrating): fall back rather than lock everyone out
+            log.warning("rate limit store unavailable, using memory: %s", e)
+    return _window.hit(key, limit, seconds)
+
+
+def reset_throttle():
+    """Forget every counter (tests, mostly)."""
+    _window.hits.clear()
+    try:
+        from srv.db import connection as db
+        db.execute("DELETE FROM rate_limits")
+    except Exception:
+        pass
+
+
 def throttle(limit=60, minutes=1):
     limit, minutes = int(limit), float(minutes)
 
     def mw(request, next):
         key = f"{request.route.path if request.route else request.path}|{request.user.key if request.user else request.ip}"
-        ok, remaining, reset = _window.hit(key, limit, minutes * 60)
+        ok, remaining, reset = _hit(key, limit, minutes * 60)
         if not ok:
             raise HttpError(429, headers={"Retry-After": str(reset)})
         response = to_response(next(request))
