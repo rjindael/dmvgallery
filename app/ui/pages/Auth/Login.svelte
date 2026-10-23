@@ -2,6 +2,8 @@
     import { Link, useForm } from "circus"
     import Field from "../../components/Field.svelte"
 
+    let { registration = "open" } = $props()
+
     const form = useForm({ email: "", password: "" })
 
     function submit(e) {
@@ -17,5 +19,7 @@
     <button disabled={form.processing} class="w-full rounded bg-rose-600 py-2 font-medium text-white hover:bg-rose-700 disabled:opacity-50">
         Log in
     </button>
-    <p class="text-center text-sm text-stone-500">No account? <Link href="/register" class="text-rose-600 hover:underline">Sign up</Link></p>
+    {#if registration !== "closed"}
+        <p class="text-center text-sm text-stone-500">No account? <Link href="/register" class="text-rose-600 hover:underline">Sign up</Link></p>
+    {/if}
 </form>
