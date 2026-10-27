@@ -1,13 +1,21 @@
+from app.models.invite import Invite
 from app.models.user import User
 from srv import auth
-from srv.http.errors import ValidationError
+from srv.config import config
+from srv.db.connection import transaction
+from srv.http.errors import ValidationError, abort
 from srv.http.response import redirect
 from srv.view import render
 
 
+def registration():
+    mode = config("auth.registration", "open")
+    return mode if mode in ("open", "invite", "closed") else "closed"
+
+
 class AuthController:
     def login_form(self, request):
-        return render("Auth/Login", title="Log in")
+        return render("Auth/Login", {"registration": registration()}, title="Log in")
 
     def login(self, request):
         data = request.validate({"email": "required|email", "password": "required|string"})
@@ -16,18 +24,48 @@ class AuthController:
         return redirect(auth.intended(request), 303)
 
     def register_form(self, request):
-        return render("Auth/Register", title="Sign up")
+        return render("Auth/Register", {
+            "registration": registration(),
+            "invite": (request.input("invite") or "")[:64],
+        }, title="Sign up")
 
     def register(self, request):
-        data = request.validate({
+        mode = registration()
+        if mode == "closed":
+            abort(403, "Sign ups are closed.")
+        rules = {
             "name": "required|string|max:100",
             "email": "required|email|max:255|unique:users,email",
-            "password": "required|string|min:8|confirmed",
-        })
-        user = User.create(**data)
+            "password": "required|string|min:8|max:200|confirmed",
+        }
+        if mode == "invite":
+            rules["invite"] = "required|string|max:64"
+        data = request.validate(rules, {"invite.required": "You need an invite code to sign up."})
+        code = data.pop("invite", None)
+        with transaction():
+            invited_by = None
+            if mode == "invite":
+                invited_by = Invite.redeem(code)
+                if invited_by is False:
+                    raise ValidationError({"invite": ["That invite code isn't valid, or it's been used up."]})
+            user = User.create(**data)
+            if invited_by:
+                user.invited_by = invited_by
+                user.save()
         auth.login(request, user)
         request.session.flash("success", f"Welcome, {user.name}!")
         return redirect("/", 303)
+
+    def invite(self, request):
+        """A member's referral link, when the site is invite only."""
+        if registration() != "invite" or not config("auth.referrals", True):
+            abort(404)
+        invite = Invite.referral(request.user)
+        joined = User.where("invited_by", request.user.id).count()
+        return render("Auth/Invite", {
+            "link": f"{request.scheme}://{request.host}/register?invite={invite.code}",
+            "joined": joined,
+        }, title="Invite someone")
 
     def logout(self, request):
         auth.logout(request)
