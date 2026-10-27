@@ -126,3 +126,71 @@ def test_back_ignores_foreign_referer(client):
     client.get("/")
     r = client.post("/register", {"email": "x"}, headers={"Referer": "https://evil.example/phish"})
     assert r.status == 303 and r.location == "/"
+
+
+SIGNUP = {"name": "Pat", "email": "pat@example.com", "password": "hunter2hunter2", "password_confirmation": "hunter2hunter2"}
+
+
+def _mode(mode):
+    from srv.config import set_config
+    set_config("auth.registration", mode)
+
+
+def test_closed_registration(client):
+    _mode("closed")
+    try:
+        assert client.get("/register").page["props"]["registration"] == "closed"
+        client.get("/register")
+        assert client.post("/register", SIGNUP).status == 403
+        from app.models.user import User
+        assert User.count() == 0
+    finally:
+        _mode("open")
+
+
+def test_invite_only_registration(client):
+    from app.models.invite import Invite
+    from app.models.user import User
+    _mode("invite")
+    try:
+        client.get("/register")
+        r = client.post("/register", {**SIGNUP, "invite": "nope"}, headers={"Referer": "/register"})
+        assert r.status == 303 and User.count() == 0
+        assert "invite" in client.get("/register").page["props"]["errors"]
+
+        code = Invite.make(max_uses=1).code
+        assert client.post("/register", {**SIGNUP, "invite": code}).status == 303
+        assert User.count() == 1
+
+        # used up: a second person can't get in on it
+        client.post("/logout")
+        client.get("/register")
+        client.post("/register", {**SIGNUP, "email": "sam@example.com", "invite": code}, headers={"Referer": "/register"})
+        assert User.count() == 1
+    finally:
+        _mode("open")
+
+
+def test_referral_links(client):
+    from app.models.invite import Invite
+    from app.models.user import User
+    _mode("invite")
+    try:
+        host = User.create(name="Host", email="host@example.com", password="hunter2hunter2")
+        code = Invite.referral(host).code
+        assert Invite.referral(host).code == code  # one link per member, reused
+        client.get("/register")
+        client.post("/register", {**SIGNUP, "invite": code})
+        assert User.where("email", "pat@example.com").first().invited_by == host.id
+        page = client.get("/invite").page
+        assert page["component"] == "Auth/Invite" and page["props"]["joined"] == 0
+    finally:
+        _mode("open")
+    assert client.get("/invite").status == 404  # only exists in invite mode
+
+
+def test_throttle_is_shared_through_the_database(client):
+    from srv.db import connection as db
+    from srv.http.middleware import _hit
+    assert [_hit("t|1.2.3.4", 2, 60)[0] for _ in range(3)] == [True, True, False]
+    assert db.scalar("SELECT hits FROM rate_limits WHERE key = 't|1.2.3.4'") == 3
