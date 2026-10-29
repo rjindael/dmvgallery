@@ -9,7 +9,7 @@
             In the United States of America, each state allows drivers to pay for a personalized license plate for their automobile, with each state having someone review each request submitted. Plates that come across as offensive or misleading get denied, and some states keep a standing list of plates that are banned or otherwise restricted. Oftentimes, those decisions are released as public records following a request, making them available for public scrutiny.
         </p>
         <p>
-            DMV Gallery is a website to compiles all of those released records into a publicly accessible database. Currently, we have {overview.plates.toLocaleString()} plates from
+            DMV Gallery is a website to compile all of those released records into a publicly accessible database. Currently, we have {overview.plates.toLocaleString()} plates from
             {overview.states} states. It originally started as <a href="https://github.com/rjindael/ca-dmv-bot" class="link">ca-dmv-bot</a>, which
             posted California's review committee records one at a time on social media channels.
         </p>
