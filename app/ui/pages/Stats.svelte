@@ -48,7 +48,7 @@
                 <div class="panel-head">Records by Year</div>
                 <div class="panel-body">
                     <YearColumns {years} selected={year_records?.year} onselect={pickYear} />
-                    <p class="mt-2 text-xs text-muted">Click a year to see its records. Only records with a known year are counted. Big single-year spikes are states that released their whole list at once.</p>
+                    <p class="mt-2 text-xs text-muted">Click to view details.</p>
                 </div>
             </section>
         </div>
