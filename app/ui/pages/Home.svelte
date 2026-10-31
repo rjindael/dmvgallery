@@ -1,4 +1,5 @@
 <script>
+    import { untrack } from "svelte"
     import { Link, page, router } from "circus"
     import Plate from "../components/Plate.svelte"
     import PlateGrid from "../components/PlateGrid.svelte"
@@ -7,7 +8,23 @@
     import StatusBadge from "../components/StatusBadge.svelte"
     import { plateText, stateInfo } from "../lib/plate.js"
 
-    let { overview, states, featured, fresh = [], stories = [], patterns = [] } = $props()
+    let { overview, states, featured: initial, fresh = [], stories = [], patterns = [] } = $props()
+
+    // the random plate beside the map follows whichever state you hover
+    let featured = $state(untrack(() => initial))
+    let timer, ticket = 0
+    function hoverState(s) {
+        clearTimeout(timer)
+        if (!s.plates || s.code === featured?.state_code) return
+        const mine = ++ticket
+        timer = setTimeout(async () => {
+            try {
+                const res = await fetch(`/api/plates/random?n=1&state=${s.code}`)
+                const plate = (await res.json()).data[0]
+                if (plate && mine === ticket) featured = plate
+            } catch {}
+        }, 150)
+    }
 
     let q = $state("")
     let code = $state("")
@@ -52,7 +69,7 @@
     <div class="mt-8 grid gap-6 lg:grid-cols-[3fr_2fr]">
         <section class="panel">
             <div class="panel-head"><span>Records by State</span><Link href="/states">All states</Link></div>
-            <div class="panel-body"><TileMap {states} /></div>
+            <div class="panel-body"><TileMap {states} onhover={hoverState} /></div>
         </section>
 
         {#if featured}
