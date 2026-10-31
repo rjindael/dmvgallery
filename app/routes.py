@@ -43,6 +43,7 @@ with router.group(middleware=["guest"]):
     router.post("/register", (AuthController, "register"), middleware=["throttle:5,1"])
 
 router.post("/logout", (AuthController, "logout"), name="logout", middleware=["auth"])
+router.get("/invite", (AuthController, "invite"), name="invite", middleware=["auth"])
 
 api_group = {
     "prefix": "/api",

@@ -65,6 +65,7 @@
             </form>
             <div class="hidden items-center gap-4 text-sm md:flex">
                 {#if user}
+                    {#if page.props.canInvite}<Link href="/invite" class="text-white no-underline hover:underline">Invite</Link>{/if}
                     <Link href="/favorites" class="text-white no-underline hover:underline">Saved plates</Link>
                     <button class="border border-[#555] px-3 py-1.5 hover:border-white" onclick={() => router.post("/logout")}>Sign out</button>
                 {:else}
@@ -101,6 +102,7 @@
                     <Link {href} class="border-b border-soft py-2 no-underline {active(href) ? 'font-medium text-heading' : 'text-link'}">{label}</Link>
                 {/each}
                 {#if user}
+                    {#if page.props.canInvite}<Link href="/invite" class="border-b border-soft py-2 text-link no-underline">Invite</Link>{/if}
                     <Link href="/favorites" class="border-b border-soft py-2 text-link no-underline">Saved plates</Link>
                     <button class="py-2 text-left text-link" onclick={() => router.post("/logout")}>Sign out</button>
                 {:else}

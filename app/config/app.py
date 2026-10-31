@@ -15,3 +15,6 @@ cors_origins = ["*"]
 
 # addresses allowed to set X-Forwarded-For/Proto/Host (your reverse proxy), "*" for any
 trusted_proxies = [p.strip() for p in (_env("TRUSTED_PROXIES") or "").split(",") if p.strip()]
+
+# where rate limit counters live: "database" (shared by every worker and server) or "memory" (one process)
+throttle_store = _env("THROTTLE_STORE", "database")
