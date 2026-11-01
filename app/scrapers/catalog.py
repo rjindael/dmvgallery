@@ -1120,12 +1120,23 @@ def mo_2023(files):
     page_url="https://www.concordmonitor.com/vanity-plates-license-sunshine-week-press-freedom-news-Concord-Monitor-59993257",
     years=(2024, 2024),
 )
+def _nh_reason(raw):
+    """'a. Violence;, d. Gangs;' -> 'Violence; Gangs', and 'Other[difficult to distinguish]' -> 'Other: difficult to distinguish'."""
+    parts = []
+    for bit in re.split(r";\s*,?\s*(?=[a-z]\.\s|\(\d\)\s|$)", raw.strip()):
+        bit = re.sub(r"^([a-z]\.|\(\d\))\s*", "", bit.strip()).strip(" ;,")
+        bit = re.sub(r"^Other\s*\[\s*(.*?)\s*\.?\s*\]$", r"Other: \1", bit)
+        if bit:
+            parts.append(bit[0].upper() + bit[1:])
+    return "; ".join(parts) or None
+
+
 def nh_2024(files):
     for _, data in files:
         rows = read_csv(data)
         for row in rows[1:]:
             if len(row) >= 5 and row[2].strip():
-                reason = re.sub(r"^[a-z]\.\s*", "", row[4].strip()).rstrip(";").strip()
+                reason = _nh_reason(row[4])
                 yield _dated(row[2], row[3], reason=reason or None,
                              extra={"town": row[1].strip().title()} if row[1].strip() else {})
 
