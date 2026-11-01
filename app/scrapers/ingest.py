@@ -95,7 +95,8 @@ def clean(row, src):
         "customer_meaning": meaning,
         "reviewer_comments": comments,
         "reason_code": opt("reason_code"),
-        "reason": opt("reason"),
+        # reasons copied out of statute lists end in "; or" / "; and"
+        "reason": (re.sub(r"\s*[;,]\s*(or|and)?\s*$", "", opt("reason") or "", flags=re.I) or None),
         "year": year,
         "requested_on": requested_on,
         "extra": json.dumps(extra),
