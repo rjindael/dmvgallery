@@ -21,22 +21,49 @@ function roundedRect(w, h, r) {
     return s
 }
 
+// a us plate is 12" x 6"; in world units an inch is PW / 12
+const INCH = PW / 12
+
+// bolt slots: 7" apart across, 4 3/4" apart up and down, about 1/2" x 5/16"
+function slot(cx, cy) {
+    const w = 0.5 * INCH, h = 0.3125 * INCH, r = h / 2
+    const p = new THREE.Path()
+    p.moveTo(cx - w / 2 + r, cy - r)
+    p.lineTo(cx + w / 2 - r, cy - r)
+    p.absarc(cx + w / 2 - r, cy, r, -Math.PI / 2, Math.PI / 2, false)
+    p.lineTo(cx - w / 2 + r, cy + r)
+    p.absarc(cx - w / 2 + r, cy, r, Math.PI / 2, Math.PI * 1.5, false)
+    return p
+}
+
+function plateShape() {
+    const shape = roundedRect(PW, PH, 0.55 * INCH)
+    for (const x of [-3.5, 3.5]) for (const y of [-2.375, 2.375]) shape.holes.push(slot(x * INCH, y * INCH))
+    return shape
+}
+
 let bodyGeometry = null
 let faceGeometry = null
 
 function geometries() {
     if (!bodyGeometry) {
-        bodyGeometry = new THREE.ExtrudeGeometry(roundedRect(PW, PH, 0.12), {
-            depth: 0.03,
+        const shape = plateShape()
+        // thin stamped aluminium; the front sits at z = 0
+        bodyGeometry = new THREE.ExtrudeGeometry(shape, {
+            depth: 0.014,
             bevelEnabled: true,
-            bevelThickness: 0.012,
-            bevelSize: 0.012,
+            bevelThickness: 0.004,
+            bevelSize: 0.004,
             bevelSegments: 2,
-            curveSegments: 6,
+            curveSegments: 16,
         })
-        bodyGeometry.translate(0, 0, -0.045)
-        faceGeometry = new THREE.PlaneGeometry(PW, PH)
-        faceGeometry.translate(0, 0, 0.0005)
+        bodyGeometry.translate(0, 0, -0.018)
+        // the printed face is the same outline with the same holes, its uvs laid back over the 2:1 image
+        faceGeometry = new THREE.ShapeGeometry(shape, 24)
+        const pos = faceGeometry.attributes.position, uv = faceGeometry.attributes.uv
+        for (let k = 0; k < pos.count; k++) uv.setXY(k, pos.getX(k) / PW + 0.5, pos.getY(k) / PH + 0.5)
+        uv.needsUpdate = true
+        faceGeometry.translate(0, 0, 0.0008)
     }
     return { body: bodyGeometry, face: faceGeometry }
 }
@@ -76,9 +103,9 @@ function glitter() {
 
 // enamel paint, reflective film, or flat print
 const FINISHES = {
-    paint: { roughness: 0.28, metalness: 0.15, clearcoat: 0.8, clearcoatRoughness: 0.15, bump: 2.6 },
-    sheeting: { roughness: 0.5, metalness: 0.32, clearcoat: 0.25, clearcoatRoughness: 0.4, bump: 2.2, glitter: true },
-    flat: { roughness: 0.55, metalness: 0.1, clearcoat: 0.1, clearcoatRoughness: 0.5, bump: 0.25 },
+    paint: { roughness: 0.28, metalness: 0.15, clearcoat: 0.8, clearcoatRoughness: 0.15, bump: 1.1 },
+    sheeting: { roughness: 0.5, metalness: 0.32, clearcoat: 0.25, clearcoatRoughness: 0.4, bump: 0.9, glitter: true },
+    flat: { roughness: 0.55, metalness: 0.1, clearcoat: 0.1, clearcoatRoughness: 0.5, bump: 0.12 },
 }
 
 /** A plate group: aluminium body + printed, embossed face. */
@@ -91,7 +118,7 @@ export function plateMesh(text, state, opts = {}) {
         metalness: 0.85,
         roughness: 0.35,
     })
-    const finish = FINISHES[design?.finish] ?? { roughness: 0.42, metalness: 0.25, clearcoat: 0, clearcoatRoughness: 0, bump: 2.2 }
+    const finish = FINISHES[design?.finish] ?? { roughness: 0.42, metalness: 0.25, clearcoat: 0, clearcoatRoughness: 0, bump: 0.9 }
     const face = new THREE.MeshPhysicalMaterial({
         map: color,
         bumpMap: bump,
