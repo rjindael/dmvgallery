@@ -226,6 +226,24 @@ def plates_count(args):
     out(Plate.where("state_code", args.state).count())
 ```
 
+### Accounts and sign ups
+
+`REGISTRATION` in `.env` decides who can make an account:
+
+| Value | Who can sign up |
+| --- | --- |
+| `open` (default) | anyone |
+| `invite` | only with an invite code, or a member's referral link (`/invite`, turn off with `REFERRALS=false`) |
+| `closed` | nobody through the site |
+
+```sh
+python circus.py users:create "Your Name" you@example.com     # make an account, asks for a password
+python circus.py users:invite --uses 1 --days 7 --note "for sam"
+python circus.py users:invites                                # what's been made and used
+```
+
+Invite codes are redeemed in the same transaction as the account is created, so a code can't be used more times than it allows.
+
 ### Security defaults
 
 - Models are mass-assignment safe by default: nothing goes through `fill()`/`create()` unless it's in `fillable` (or you loosen `guarded`).
