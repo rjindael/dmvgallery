@@ -49,31 +49,32 @@
     </div>
 
     {#if state.plates}
-        <section class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Totals">
-            <StatTile label="Denied" value={state.denied} />
-            <StatTile label="Banned" value={state.banned} />
-            <StatTile label="Approved after review" value={state.approved} />
-            <StatTile label="Recalled" value={state.recalled} />
-        </section>
-
-        <div class="mt-8 grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
-            {#if years.length > 1}
-                <section class="panel">
-                    <div class="panel-head">Records by Year</div>
-                    <div class="panel-body">
-                        <YearColumns {years} selected={year_records?.year} onselect={pickYear} />
-                        <p class="mt-2 text-xs text-muted">Click to view details.</p>
-                    </div>
-                </section>
-            {/if}
-            {#if reasons.length}
-                <section class="panel">
-                    <div class="panel-head">Reasons Given</div>
-                    <div class="panel-body">
-                        <Bars rows={reasons.map(r => ({ label: r.reason, value: r.plates, href: `/plates?state=${state.code}&q=${encodeURIComponent(r.reason)}` }))} />
-                    </div>
-                </section>
-            {/if}
+        <div class="mt-6 grid items-start gap-6 lg:grid-cols-[14rem_1fr]">
+            <!-- only the outcomes this state actually has records for -->
+            <section class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-1" aria-label="Totals">
+                {#each [["Denied", state.denied], ["Banned", state.banned], ["Approved after review", state.approved], ["Recalled", state.recalled]].filter(([, n]) => n) as [label, n]}
+                    <StatTile {label} value={n} />
+                {/each}
+            </section>
+            <div class="grid items-start gap-6 {years.length > 1 && reasons.length ? 'xl:grid-cols-2' : ''}">
+                {#if years.length > 1}
+                    <section class="panel">
+                        <div class="panel-head">Records by Year</div>
+                        <div class="panel-body">
+                            <YearColumns {years} selected={year_records?.year} onselect={pickYear} />
+                            <p class="mt-2 text-xs text-muted">Click to view details.</p>
+                        </div>
+                    </section>
+                {/if}
+                {#if reasons.length}
+                    <section class="panel">
+                        <div class="panel-head">Reasons Given</div>
+                        <div class="panel-body">
+                            <Bars rows={reasons.map(r => ({ label: r.reason, value: r.plates, href: `/plates?state=${state.code}&q=${encodeURIComponent(r.reason)}` }))} />
+                        </div>
+                    </section>
+                {/if}
+            </div>
         </div>
 
         {#if year_records}
