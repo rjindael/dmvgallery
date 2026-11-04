@@ -42,6 +42,9 @@ def _col(value):
     return quote(value)
 
 
+JOIN_OPS = {"=", "!=", "<>", "<", ">", "<=", ">="}
+
+
 class Paginator:
     def __init__(self, items, total, page, per_page):
         self.items = items
@@ -393,6 +396,8 @@ class Query:
                 sql += f" {table.sql}"
                 params.extend(table.params)
             else:
+                if op not in JOIN_OPS:
+                    raise ValueError(f"bad join operator {op!r}")
                 sql += f" {kind} JOIN {_col(table)} ON {_col(first)} {op} {_col(second)}"
         return sql
 
@@ -471,7 +476,7 @@ class Query:
         q = self.clone().reorder().limit(None).offset(None)
         if q._groups or q._distinct:
             sql, params = q.to_sql()
-            return db.scalar(f"SELECT {fn}({column}) FROM ({sql}) AS agg", params)
+            return db.scalar(f"SELECT {fn}({column if column == '*' else quote(column.split('.')[-1])}) FROM ({sql}) AS agg", params)
         q._columns = [Raw(f"{fn}({column if column == '*' else _col(column)}) AS aggregate")]
         sql, params = q.to_sql()
         return db.scalar(sql, params)
@@ -503,6 +508,8 @@ class Query:
         per_page = max(1, min(int(per_page or 15), 500))
         if total is None:
             total = self.count()
+        # past the end is the last page, not a huge OFFSET scan
+        page = min(page, max(1, math.ceil(total / per_page)))
         items = self.clone().for_page(page, per_page).get()
         return Paginator(items, total, page, per_page)
 

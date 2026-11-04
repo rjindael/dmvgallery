@@ -23,6 +23,7 @@ from decimal import Decimal
 from psycopg.types.json import Jsonb
 
 from srv.db import connection as db
+from srv.db.connection import quote
 from srv.db.query import Paginator, Query, Raw
 
 _registry = {}
@@ -730,7 +731,7 @@ class Model(metaclass=ModelMeta):
 
     def increment(self, column, amount=1):
         rows = Query(self.table).where(self.primary_key, self.key).update(
-            {column: Raw(f'"{column}" + %s', [amount])}, returning=[column]
+            {column: Raw(f"{quote(column)} + %s", [amount])}, returning=[column]
         )
         if rows:
             self._attributes[column] = self._original[column] = rows[0][column]
