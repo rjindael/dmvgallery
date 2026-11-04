@@ -82,6 +82,17 @@ class Session:
         return {k: v for k, v in self.data.items() if not k.startswith("_")}
 
 
+def _no_nul(value):
+    """jsonb can't hold \\u0000; one stray NUL in a flashed field shouldn't 500 the request."""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {_no_nul(k): _no_nul(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_no_nul(v) for v in value]
+    return value
+
+
 class DatabaseStore:
     def load(self, sid):
         if not sid or len(sid) > 128:
@@ -103,7 +114,7 @@ class DatabaseStore:
             "VALUES (%s, %s, %s, %s, %s, now()) "
             "ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id, payload = EXCLUDED.payload, "
             "ip_address = EXCLUDED.ip_address, last_activity = now()",
-            [session.id, user_id, session.data, request.ip, (request.headers_get("user-agent") or "")[:500]],
+            [session.id, user_id, _no_nul(session.data), request.ip, (request.headers_get("user-agent") or "")[:500].replace("\x00", "")],
         )
 
     def touch(self, session):

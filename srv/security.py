@@ -56,8 +56,11 @@ def unsign(token):
     return payload.get("d")
 
 
-# scrypt params: ~16MB memory, fast enough for logins, slow enough for attackers
-N, R, P = 2**14, 8, 1
+# scrypt params: ~16MB memory, OWASP's minimum for that memory (p=5), a few hundred ms a login
+N, R, P = 2**14, 8, 5
+# older settings we still accept (and rehash on the next login). anything else is refused,
+# so a stored hash can't make us burn minutes of cpu
+ACCEPTED = {(2**14, 8, 1), (N, R, P)}
 
 
 def hash_password(password):
@@ -72,6 +75,11 @@ def check_password(password, hashed):
     except (ValueError, AttributeError):
         return False
     if algo != "scrypt":
+        return False
+    try:
+        if (int(n), int(r), int(p)) not in ACCEPTED:
+            return False
+    except ValueError:
         return False
     test = hashlib.scrypt(password.encode(), salt=_unb64(salt), n=int(n), r=int(r), p=int(p), dklen=len(_unb64(dk)))
     return hmac.compare_digest(test, _unb64(dk))
