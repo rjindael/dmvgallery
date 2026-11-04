@@ -3,6 +3,7 @@ Middleware are plain callables: mw(request, next) -> Response.
 Parameterised ones are referenced by string, e.g. "throttle:60,1".
 """
 import hmac
+import ipaddress
 import logging
 import random
 import threading
@@ -169,6 +170,24 @@ def _hit(key, limit, seconds):
     return _window.hit(key, limit, seconds)
 
 
+def _bucket(ip):
+    """IPv6 users get a whole /64 each, so count the /64 rather than one address in it."""
+    try:
+        addr = ipaddress.ip_address(ip or "")
+    except ValueError:
+        return ip or "?"
+    if addr.version == 6:
+        return str(ipaddress.ip_network(f"{addr}/64", strict=False))
+    return str(addr)
+
+
+def throttle_key(key, limit, minutes=1):
+    """Throttle on anything, not just the route and ip: throttle_key(f"login|{email}", 10)."""
+    ok, _, reset = _hit(key, int(limit), float(minutes) * 60)
+    if not ok:
+        raise HttpError(429, headers={"Retry-After": str(reset)})
+
+
 def reset_throttle():
     """Forget every counter (tests, mostly)."""
     _window.hits.clear()
@@ -183,7 +202,7 @@ def throttle(limit=60, minutes=1):
     limit, minutes = int(limit), float(minutes)
 
     def mw(request, next):
-        key = f"{request.route.path if request.route else request.path}|{request.user.key if request.user else request.ip}"
+        key = f"{request.route.path if request.route else request.path}|{request.user.key if request.user else _bucket(request.ip)}"
         ok, remaining, reset = _hit(key, limit, minutes * 60)
         if not ok:
             raise HttpError(429, headers={"Retry-After": str(reset)})
