@@ -43,6 +43,16 @@ function buildUrl(url, data) {
     return u
 }
 
+// only our own origin gets fetched with circus headers (and the csrf token); anything else is a plain navigation
+const sameOrigin = url => new URL(url, window.location.href).origin === window.location.origin
+const httpUrl = url => {
+    try {
+        return ["http:", "https:"].includes(new URL(url, window.location.href).protocol)
+    } catch {
+        return false
+    }
+}
+
 function headers(extra = {}) {
     return {
         "X-Circus": "true",
@@ -55,6 +65,7 @@ function headers(extra = {}) {
 }
 
 async function request(url, { method = "get", data, only = [], signal, headers: extra = {} }) {
+    if (!sameOrigin(url)) throw new Error(`circus: won't fetch ${url} from another origin`)
     method = method.toLowerCase()
     const init = { method: method.toUpperCase(), headers: headers(extra), signal, credentials: "same-origin" }
     if (only.length) {
@@ -82,12 +93,12 @@ function showHtml(html) {
     })
     const frame = document.createElement("iframe")
     Object.assign(frame.style, { width: "100%", height: "100%", border: "0", borderRadius: "8px", background: "#fff" })
+    // sandboxed with no permissions: whatever the html is, its scripts don't run as us
+    frame.sandbox = ""
+    frame.srcdoc = html
     overlay.appendChild(frame)
     overlay.addEventListener("click", () => overlay.remove())
     document.body.appendChild(overlay)
-    frame.contentDocument.open()
-    frame.contentDocument.write(html)
-    frame.contentDocument.close()
 }
 
 export async function swap(next, options = {}) {
@@ -134,6 +145,11 @@ function applyHead() {
 
 export async function visit(url, options = {}) {
     const { method = "get", onStart, onSuccess, onError, onFinish } = options
+    if (!sameOrigin(url)) {
+        // somewhere else entirely: let the browser go there like a normal link
+        if (method === "get" && httpUrl(url)) window.location.href = new URL(url, window.location.href).href
+        return
+    }
     controller?.abort()
     controller = new AbortController()
     navigation.active = true
@@ -165,7 +181,13 @@ export async function visit(url, options = {}) {
         }
 
         if (res.status === 409 && res.headers.get("X-Circus-Location")) {
-            window.location.href = res.headers.get("X-Circus-Location")
+            const to = res.headers.get("X-Circus-Location")
+            if (httpUrl(to)) window.location.href = new URL(to, window.location.href).href
+            return
+        }
+        if (res.url && !sameOrigin(res.url)) {
+            // a redirect took us off site: go there for real instead of rendering it inside the app
+            window.location.href = res.url
             return
         }
         if (res.headers.get("X-Circus") === "true") {
@@ -199,6 +221,7 @@ export async function visit(url, options = {}) {
 }
 
 export function prefetch(url) {
+    if (!sameOrigin(url)) return
     const key = new URL(url, window.location.href).href
     const hit = prefetched.get(key)
     if (hit && Date.now() - hit.at < PREFETCH_TTL) return
