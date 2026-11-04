@@ -27,7 +27,10 @@ class Application:
             format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         )
         self.router = router
-        self.debug = bool(config("app.debug", False))
+        # debug pages show source and sql; never in production, whatever APP_DEBUG says
+        self.debug = bool(config("app.debug", False)) and config("app.env", "production") != "production"
+        if config("app.debug", False) and not self.debug:
+            log.warning("APP_DEBUG is on but APP_ENV is production; debug pages stay off")
         self.static_root = (APP / "static").resolve()
         self._middleware_registry = {}
         self._load_app_middleware()
@@ -67,7 +70,12 @@ class Application:
                 return JsonResponse({"message": "The given data was invalid.", "errors": exc.errors}, 422)
             response = RedirectResponse(request.safe_referer() or "/", 303)
             response.with_errors({k: v[0] for k, v in exc.errors.items()})
-            old = {k: v for k, v in request.input().items() if "password" not in k and k != "_token"}
+            # what gets put back in the form: short, no NULs (postgres jsonb refuses them), no secrets
+            old = {}
+            for k, v in list(request.input().items())[:50]:
+                if "password" in k or k == "_token" or not isinstance(v, str):
+                    continue
+                old[k[:100]] = v[:2000].replace("\x00", "")
             response.with_("old", old)
             return response
 
@@ -165,6 +173,9 @@ class Application:
                     response = self.handle(request)
                 finally:
                     current_request.reset(token)
+        except HttpError as e:
+            # bad length, body too big: the client's fault, not a crash
+            response = Response(e.message.encode() if e.message else b"", e.status, e.headers, content_type="text/plain")
         except Exception as e:
             log.exception("request failed before routing")
             response = self.debug_page(e) if self.debug else Response(b"Server Error", 500, content_type="text/plain")
