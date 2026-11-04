@@ -1110,16 +1110,6 @@ def mo_2023(files):
                        "extra": {"plate_type": row[1].strip().title()} if len(row) > 1 and row[1].strip() else {}}
 
 
-@source(
-    slug="nh-2024",
-    state="NH",
-    title="Denied vanity plates, 2024",
-    urls=["https://docs.google.com/spreadsheets/d/1hiVZxIBVbCr3jmFJ8bSMoBCcic2aJEu6EErWTGpk__Y/export?format=csv"],
-    format="csv",
-    provenance="New Hampshire DMV via a Concord Monitor Sunshine Week request",
-    page_url="https://www.concordmonitor.com/vanity-plates-license-sunshine-week-press-freedom-news-Concord-Monitor-59993257",
-    years=(2024, 2024),
-)
 def _nh_reason(raw):
     """'a. Violence;, d. Gangs;' -> 'Violence; Gangs', and 'Other[difficult to distinguish]' -> 'Other: difficult to distinguish'."""
     parts = []
@@ -1131,6 +1121,16 @@ def _nh_reason(raw):
     return "; ".join(parts) or None
 
 
+@source(
+    slug="nh-2024",
+    state="NH",
+    title="Denied vanity plates, 2024",
+    urls=["https://docs.google.com/spreadsheets/d/1hiVZxIBVbCr3jmFJ8bSMoBCcic2aJEu6EErWTGpk__Y/export?format=csv"],
+    format="csv",
+    provenance="New Hampshire DMV via a Concord Monitor Sunshine Week request",
+    page_url="https://www.concordmonitor.com/vanity-plates-license-sunshine-week-press-freedom-news-Concord-Monitor-59993257",
+    years=(2024, 2024),
+)
 def nh_2024(files):
     for _, data in files:
         rows = read_csv(data)

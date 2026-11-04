@@ -356,3 +356,11 @@ def test_year_records_filter_by_status(client):
     denied = client.get("/states/california?year=2016&ystatus=denied", circus=True).json()["props"]["year_records"]
     assert denied["status"] == "denied" and denied["total"] == 5
     assert client.get("/stats", circus=True).json()["props"]["year_records"] is None
+
+
+def test_new_hampshire_reasons():
+    from app.scrapers.catalog import CATALOG, _nh_reason
+    assert CATALOG["nh-2024"].state == "NH"
+    assert _nh_reason("Intimate body parts or genitals;, c. Words or terms of profanity or obscenity") == \
+        "Intimate body parts or genitals; Words or terms of profanity or obscenity"
+    assert _nh_reason("Other[difficult to distinguish ]") == "Other: difficult to distinguish"
