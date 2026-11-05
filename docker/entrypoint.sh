@@ -32,7 +32,7 @@ case "$1" in
             --threads "${WEB_THREADS:-8}" \
             --max-requests 2000 --max-requests-jitter 200 \
             --access-logfile - \
-            --forwarded-allow-ips "*"
+            --forwarded-allow-ips "${FORWARDED_ALLOW_IPS:-127.0.0.1}"
         ;;
     worker)
         wait_for_db

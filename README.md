@@ -249,7 +249,12 @@ Invite codes are redeemed in the same transaction as the account is created, so 
 - Models are mass-assignment safe by default: nothing goes through `fill()`/`create()` unless it's in `fillable` (or you loosen `guarded`).
 - `where(column, value)` always means equality, so user input can never turn into an operator.
 - CSRF is checked on every non-GET request outside `session.csrf_except`.
-- `X-Forwarded-For/Proto/Host` are ignored unless the request comes from an address in `TRUSTED_PROXIES` (set this to your reverse proxy).
+- `X-Forwarded-For/Proto/Host` are ignored unless the request comes from an address in `TRUSTED_PROXIES`: your proxy's address, cidr ranges, or `private` for a proxy or tunnel on the same machine. `*` isn't accepted.
+- Request bodies over `MAX_BODY` (1MB by default) get a 413, and `_method` is only read from small urlencoded forms.
+- Debug pages never show when `APP_ENV=production`, whatever `APP_DEBUG` says.
+- Passwords are always hashed on save (scrypt, N=2^14 r=8 p=5) and stored hashes with other parameters are refused, so nobody can sign up with a hash of their own choosing.
+- Logins are rate limited per account as well as per address, IPv6 by /64. The CSRF token is replaced on login.
+- The client router only fetches same-origin urls, follows off-site redirects as real navigations, and shows error pages in a sandboxed frame.
 - `back()` and validation redirects only follow same-site referers.
 
 ### Testing

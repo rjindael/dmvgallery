@@ -7,6 +7,7 @@ x-app: &app
     DB_HOST: db
     DB_PORT: 5432
     APP_ENV: ${APP_ENV:-production}
+    APP_DEBUG: "false"
   depends_on:
     db:
       condition: service_healthy
