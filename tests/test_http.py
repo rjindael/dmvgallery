@@ -194,3 +194,49 @@ def test_throttle_is_shared_through_the_database(client):
     from srv.http.middleware import _hit
     assert [_hit("t|1.2.3.4", 2, 60)[0] for _ in range(3)] == [True, True, False]
     assert db.scalar("SELECT hits FROM rate_limits WHERE key = 't|1.2.3.4'") == 3
+
+
+def test_email_rule_is_fast_on_pathological_input():
+    import time
+    from srv.validation import check
+    t = time.perf_counter()
+    ok, _ = check("email", [], "a@" + "." * 200_000 + "@", "email", {})
+    assert not ok and time.perf_counter() - t < 0.5
+
+
+def test_signup_cannot_choose_its_own_hash():
+    from app.models.user import User
+    from srv.security import check_password
+    fake = "scrypt$16384$1$131072$c2FsdHNhbHQ$ZGtkaw"
+    u = User.create(name="X", email="x@example.com", password=fake)
+    assert u.password != fake and check_password(fake, u.password)
+    # and stored hashes with odd parameters are refused outright, not computed
+    assert check_password("anything", fake) is False
+
+
+def test_spoofed_forwarded_for_is_ignored_and_validated(client):
+    from srv.config import set_config
+    from srv.http.request import Request
+    env = {"REQUEST_METHOD": "GET", "REMOTE_ADDR": "172.18.0.1", "HTTP_X_FORWARDED_FOR": "unknown"}
+    set_config("app.trusted_proxies", ["private"])
+    try:
+        assert Request(dict(env)).ip == "172.18.0.1"  # junk header, falls back to the socket
+        assert Request({**env, "HTTP_X_FORWARDED_FOR": "203.0.113.9"}).ip == "203.0.113.9"
+        set_config("app.trusted_proxies", ["*"])
+        assert Request({**env, "HTTP_X_FORWARDED_FOR": "203.0.113.9"}).ip == "172.18.0.1"
+    finally:
+        set_config("app.trusted_proxies", [])
+
+
+def test_big_or_negative_bodies_are_refused(app):
+    import io
+
+    def call(length, body=b""):
+        got = {}
+        env = {"REQUEST_METHOD": "POST", "PATH_INFO": "/login", "CONTENT_TYPE": "application/x-www-form-urlencoded",
+               "CONTENT_LENGTH": str(length), "wsgi.input": io.BytesIO(body), "REMOTE_ADDR": "127.0.0.1"}
+        app(env, lambda status, headers: got.setdefault("status", status))
+        return int(got["status"].split()[0])
+
+    assert call(2 * 1024 * 1024, b"x") == 413
+    assert call(-1) == 400
