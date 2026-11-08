@@ -104,6 +104,7 @@ function showHtml(html) {
 export async function swap(next, options = {}) {
     const { replace = false, preserveScroll = false, preserveState = false, push = true } = options
     const component = await resolveComponent(next.component)
+    if (options.stale?.()) return  // a newer navigation started while this one was loading
     if (!preserveState || next.component !== page.component) {
         swapHook?.(component, next)
     } else {
@@ -122,7 +123,8 @@ export async function swap(next, options = {}) {
     applyHead()
 
     if (push) {
-        const state = { circus: true, page: JSON.parse(JSON.stringify(next)) }
+        // the merged props, not just this response's: a partial reload only carries the keys it asked for
+        const state = { circus: true, page: JSON.parse(JSON.stringify({ ...next, props: page.props })) }
         if (replace || next.url === window.location.pathname + window.location.search) {
             history.replaceState(state, "", next.url)
         } else {
@@ -152,6 +154,8 @@ export async function visit(url, options = {}) {
     }
     controller?.abort()
     controller = new AbortController()
+    const mine = controller
+    const stale = () => controller !== mine
     navigation.active = true
     navigation.url = url
     progress.start()
@@ -180,6 +184,7 @@ export async function visit(url, options = {}) {
             res = await request(url, { ...options, signal: controller.signal })
         }
 
+        if (stale()) return
         if (res.status === 409 && res.headers.get("X-Circus-Location")) {
             const to = res.headers.get("X-Circus-Location")
             if (httpUrl(to)) window.location.href = new URL(to, window.location.href).href
@@ -192,7 +197,9 @@ export async function visit(url, options = {}) {
         }
         if (res.headers.get("X-Circus") === "true") {
             const next = await res.json()
-            await swap(next, options)
+            if (stale()) return
+            await swap(next, { ...options, stale })
+            if (stale()) return
             const errors = next.props?.errors || {}
             if (Object.keys(errors).length) onError?.(errors)
             else onSuccess?.(next)
@@ -205,6 +212,7 @@ export async function visit(url, options = {}) {
             return
         }
         const text = await res.text()
+        if (stale()) return
         if (method === "get" && res.ok) {
             window.location.href = res.url
         } else {
@@ -213,19 +221,24 @@ export async function visit(url, options = {}) {
     } catch (e) {
         if (e.name !== "AbortError") throw e
     } finally {
-        navigation.active = false
-        navigation.url = null
-        progress.done()
+        // only the latest navigation gets to say loading is over
+        if (!stale()) {
+            navigation.active = false
+            navigation.url = null
+            progress.done()
+        }
         onFinish?.()
     }
 }
 
 export function prefetch(url) {
     if (!sameOrigin(url)) return
+    // drop expired ones so hovering around a big site doesn't keep every response in memory
+    for (const [k, v] of prefetched) if (Date.now() - v.at > PREFETCH_TTL) prefetched.delete(k)
     const key = new URL(url, window.location.href).href
     const hit = prefetched.get(key)
     if (hit && Date.now() - hit.at < PREFETCH_TTL) return
-    const promise = request(url, {})
+    const promise = request(url, { headers: { "X-Circus-Prefetch": "1" } })
     promise.catch(() => prefetched.delete(key))
     prefetched.set(key, { at: Date.now(), promise })
 }
