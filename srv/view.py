@@ -126,7 +126,7 @@ def shared_props(request):
         flashed = request.session.flashed()
         props["flash"] = {k: v for k, v in flashed.items() if k not in ("errors", "old")}
         props["errors"] = flashed.get("errors", {})
-        props["csrf_token"] = request.session.csrf_token
+        props["csrf_token"] = request.csrf_token
     for fn in _shared:
         props.update(fn(request) or {})
     return props
