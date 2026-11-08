@@ -111,7 +111,7 @@ WHERE id = (
       AND attempts < max_attempts
       AND available_at <= now()
       AND (reserved_at IS NULL OR reserved_at < now() - make_interval(secs => timeout))
-    ORDER BY priority DESC, id
+    ORDER BY array_position(%s::text[], queue::text), priority DESC, id
     FOR UPDATE SKIP LOCKED
     LIMIT 1
 )
@@ -120,7 +120,8 @@ RETURNING *
 
 
 def claim(queues):
-    return db.select_one(CLAIM, [list(queues)])
+    # queues listed first are drained first
+    return db.select_one(CLAIM, [list(queues), list(queues)])
 
 
 def reap():
