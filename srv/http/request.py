@@ -289,6 +289,19 @@ class Request:
             return Paginator.from_list(query, page, size)
         return query.paginate(page, size)
 
+    @property
+    def csrf_token(self):
+        """What forms and the client send back. A mac of the csrf cookie, so the cookie alone isn't it."""
+        import hashlib
+        import hmac as _hmac
+        from srv.security import app_key
+        seed = getattr(self, "csrf_seed", "") or ""
+        return _hmac.new(app_key(), b"csrf|" + seed.encode(), hashlib.sha256).hexdigest()
+
+    def rotate_csrf(self):
+        from srv.security import token
+        self.csrf_seed, self.csrf_rotated = token(32), True
+
     def validate(self, rules, messages=None):
         from srv.validation import validate
         return validate(self.input(), rules, messages)

@@ -72,11 +72,10 @@ class Session:
         self.data = {"_flash": {"old": {}, "new": {}}}
         self.regenerate()
 
-    @property
-    def csrf_token(self):
-        if "_token" not in self.data:
-            self["_token"] = token(24)
-        return self.data["_token"]
+    def has_data(self):
+        """Anything besides an empty flash: a login, a message, something a controller put here."""
+        flash = self.data.get("_flash", {})
+        return any(k != "_flash" for k in self.data) or bool(flash.get("new"))
 
     def public(self):
         return {k: v for k, v in self.data.items() if not k.startswith("_")}
