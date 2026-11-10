@@ -175,6 +175,25 @@ def migrate(args):
         seed(argparse.Namespace(seeder="DatabaseSeeder"))
 
 
+@command("migrate:wait", "wait until another process has run every migration")
+@arg("--timeout", type=int, default=300)
+def migrate_wait(args):
+    import time
+    from srv.db import migrator
+    deadline = time.time() + args.timeout
+    while True:
+        try:
+            left = migrator.pending()
+        except Exception:  # migrations table not there yet
+            left = ["?"]
+        if not left:
+            return 0
+        if time.time() > deadline:
+            out(f"still waiting on {len(left)} migrations", "red")
+            return 1
+        time.sleep(2)
+
+
 @command("migrate:rollback", "undo the last batch")
 @arg("--step", type=int, default=1)
 def rollback(args):

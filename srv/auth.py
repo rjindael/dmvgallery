@@ -65,7 +65,7 @@ def _dummy_hash():
 def login(request, user):
     request.session.regenerate()
     # a fresh csrf token too: one picked up before login (or planted) stops working
-    request.session.forget("_token")
+    request.rotate_csrf()
     request.session["_user_id"] = user.key
     request.user = user
 
