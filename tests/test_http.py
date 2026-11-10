@@ -7,7 +7,10 @@ def test_home_renders_shell(client):
     assert 'id="app"' in r.text
     assert r.page["component"] == "Welcome"
     assert "csrf_token" in r.page["props"]
-    assert "circus_session" in client.cookies
+    # just reading doesn't make a session (or a row for it), only the csrf cookie
+    assert "circus_csrf" in client.cookies and "circus_session" not in client.cookies
+    from srv.db.connection import scalar
+    assert scalar("SELECT count(*) FROM sessions") == 0
 
 
 def test_circus_json(client):
