@@ -6,6 +6,13 @@ import { eraFor, FONT_FAMILIES, FONT_METRICS, STYLES } from "./plate-styles.js"
 export const W = 300
 export const H = 150
 
+// bolt slots where real plates have them (and where the 3d plate is cut): 7" apart across,
+// 4 3/4" up and down, 1/2" x 5/16". a 12" plate is W wide, so an inch is W / 12
+const INCH = W / 12
+export const SLOTS = [-3.5, 3.5].flatMap(x => [-2.375, 2.375].map(y => ({ x: W / 2 + x * INCH, y: H / 2 + y * INCH })))
+export const SLOT_W = 0.5 * INCH
+export const SLOT_H = 0.3125 * INCH
+
 const CA_SYMBOLS = { "#": "✋", "$": "♥", "+": "✚", "&": "★" }
 
 export const STATUS = {
@@ -126,9 +133,8 @@ export function drawPlate(canvas, text, state, { mode = "color", scale = 4, year
     ctx.stroke()
 
     // bolt holes
-    for (const [x, y] of [[72, 16], [228, 16], [72, 134], [228, 134]]) {
-        ctx.beginPath()
-        ctx.ellipse(x, y, 7, 4, 0, 0, Math.PI * 2)
+    for (const { x, y } of SLOTS) {
+        roundRect(ctx, x - SLOT_W / 2, y - SLOT_H / 2, SLOT_W, SLOT_H, SLOT_H / 2)
         ctx.fillStyle = bump ? "#000" : "rgba(0,0,0,.55)"
         ctx.fill()
     }

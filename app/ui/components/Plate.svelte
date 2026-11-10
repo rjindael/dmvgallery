@@ -1,6 +1,6 @@
 <script>
     import { page } from "circus"
-    import { eraFor, eraLayout, FONTS, H, layout, shade, stateInfo, W } from "../lib/plate.js"
+    import { eraFor, eraLayout, FONTS, H, layout, shade, SLOT_H, SLOT_W, SLOTS, stateInfo, W } from "../lib/plate.js"
 
     let { text, code, year = null, era = null, class: klass = "", title = null } = $props()
 
@@ -34,8 +34,8 @@
     {:else}
         <rect x="1" y="1" width={W - 2} height={H - 2} rx="12" fill="url(#bg-{id})" />
         <rect x="6" y="6" width={W - 12} height={H - 12} rx="9" fill="none" stroke={shade(s.bg, -0.25)} stroke-width="2.5" />
-        {#each [[72, 16], [228, 16], [72, 134], [228, 134]] as [x, y]}
-            <ellipse cx={x} cy={y} rx="7" ry="4" fill="rgba(0,0,0,.5)" />
+        {#each SLOTS as { x, y }}
+            <rect x={x - SLOT_W / 2} y={y - SLOT_H / 2} width={SLOT_W} height={SLOT_H} rx={SLOT_H / 2} fill="rgba(0,0,0,.5)" />
         {/each}
 
         {#if s.header_style === "script"}
