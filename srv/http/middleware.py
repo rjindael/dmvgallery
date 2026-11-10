@@ -13,17 +13,35 @@ from srv.config import config
 from srv.http.errors import HttpError
 from srv.http.response import JsonResponse, RedirectResponse, to_response
 from srv.http.session import CookieStore, store
+from srv.security import token
 
 log = logging.getLogger("circus.http")
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
+def _cookie_opts(request):
+    return dict(
+        max_age=config("session.lifetime", 120) * 60 if not config("session.expire_on_close") else None,
+        secure=config("session.secure", False) or request.is_secure,
+        same_site=config("session.same_site", "Lax"),
+    )
+
+
 def start_session(request, next):
     s = store()
     name = config("session.cookie", "circus_session")
+    csrf_name = config("session.csrf_cookie", "circus_csrf")
+
+    # the csrf token lives in its own cookie, so a visitor who's only reading never needs a session row
+    seed = request.cookies.get(csrf_name) or ""
+    request.csrf_seed, request.csrf_rotated = (seed, False) if len(seed) >= 32 else (token(32), True)
+
     request.session = s.load(request.cookies.get(name))
     response = to_response(next(request))
+
+    if request.csrf_rotated:
+        response.set_cookie(csrf_name, request.csrf_seed, **_cookie_opts(request))
 
     flash = getattr(response, "_flash", None)
     if flash:
@@ -36,7 +54,17 @@ def start_session(request, next):
         response.delete_cookie(name)
         return response
 
+    # hover prefetches read pages, they don't change the session (or use up its flash)
+    if request.headers_get("x-circus-prefetch"):
+        return response
+
     is_new = request.cookies.get(name) != session.id
+    if is_new and not session.has_data():
+        # nothing worth keeping: no row, no cookie. if this was a logout, the old row and cookie go
+        if session.regenerated_from:
+            s.destroy(session.regenerated_from)
+            response.delete_cookie(name)
+        return response
     if session.dirty or is_new:
         s.save(session, request)
     else:
@@ -51,13 +79,7 @@ def start_session(request, next):
         if not is_new:
             return response
 
-    response.set_cookie(
-        name,
-        value,
-        max_age=config("session.lifetime", 120) * 60 if not config("session.expire_on_close") else None,
-        secure=config("session.secure", False) or request.is_secure,
-        same_site=config("session.same_site", "Lax"),
-    )
+    response.set_cookie(name, value, **_cookie_opts(request))
     return response
 
 
@@ -67,7 +89,7 @@ def verify_csrf(request, next):
     if any(request.path.startswith(p) for p in config("session.csrf_except", [])):
         return next(request)
     sent = request.headers_get("x-csrf-token") or request.input("_token") or ""
-    if not isinstance(sent, str) or not hmac.compare_digest(sent, request.session.csrf_token):
+    if not isinstance(sent, str) or not hmac.compare_digest(sent, request.csrf_token):
         raise HttpError(419, "Page expired, refresh and try again")
     return next(request)
 

@@ -50,6 +50,11 @@ def status(path=None):
     return [(p.stem, done.get(p.stem)) for p in files(path)]
 
 
+def pending(path=None):
+    done = ran()
+    return [p.stem for p in files(path) if p.stem not in done]
+
+
 def migrate(path=None, pretend=False, step=False):
     with db.transaction():
         db.execute("SELECT pg_advisory_xact_lock(%s)", [LOCK_ID])
@@ -65,6 +70,10 @@ def migrate(path=None, pretend=False, step=False):
             continue
         with db.transaction():
             db.execute("SELECT pg_advisory_xact_lock(%s)", [LOCK_ID])
+            # an index build can take longer than the app's statement timeout; waiting on a lock
+            # can't, or every query on that table queues up behind the migration
+            db.execute("SET LOCAL statement_timeout = 0")
+            db.execute("SET LOCAL lock_timeout = '5s'")
             if db.scalar(f'SELECT 1 FROM "{TABLE}" WHERE name = %s', [p.stem]):
                 continue
             _load(p).up(schema)
