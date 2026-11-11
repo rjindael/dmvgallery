@@ -229,7 +229,7 @@ class BelongsTo(Relation):
         value = instance._attributes.get(self.foreign_key)
         if value is None:
             return None
-        return self.model.query().where(self.owner_key, value)
+        return self.model.query().fixed_where(self.owner_key, value)
 
     def eager(self, models, constrain=None):
         keys = {m._attributes.get(self.foreign_key) for m in models} - {None}
@@ -265,7 +265,7 @@ class HasMany(Relation):
         value = instance._attributes.get(self.local_key)
         if value is None:
             return None
-        return self.model.query().where(self.foreign_key, value)
+        return self.model.query().fixed_where(self.foreign_key, value)
 
     def eager(self, models, constrain=None):
         keys = {m._attributes.get(self.local_key) for m in models} - {None}
@@ -327,7 +327,7 @@ class BelongsToMany(Relation):
         value = instance._attributes.get(self.owner.primary_key)
         if value is None:
             return None
-        return self._base().where(f"{self.pivot}.{self.foreign_pivot_key}", value)
+        return self._base().fixed_where(f"{self.pivot}.{self.foreign_pivot_key}", value)
 
     def eager(self, models, constrain=None):
         pk = self.owner.primary_key
@@ -419,6 +419,7 @@ class ModelQuery(Query):
             # group the caller's conditions so an or_where can't escape the scope
             sql, params = Query._compile_wheres(q)
             q._wheres = [scope, ("AND", f"({sql})", params)] if sql else [scope]
+            q._fixed = []
             return q
         return None
 
