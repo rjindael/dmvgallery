@@ -134,6 +134,9 @@ class Application:
             if e.status == 404 and self.router.fallback_handler:
                 route, params = None, {}
             else:
+                if e.status == 308 and request.query_string:
+                    # /things/?page=2 goes to /things?page=2, not /things
+                    e.headers["Location"] += "?" + request.query_string
                 route = e
 
         if isinstance(route, HttpError):
