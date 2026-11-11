@@ -112,6 +112,8 @@ class Query:
         self._distinct_on = []
         self._joins = []
         self._wheres = []
+        # conditions the query is built on (a relation's key, a keyset): always ANDed outside the caller's
+        self._fixed = []
         self._groups = []
         self._havings = []
         self._orders = []
@@ -124,7 +126,7 @@ class Query:
         return copy.copy(self)._copy_lists()
 
     def _copy_lists(self):
-        for name in ("_columns", "_distinct_on", "_joins", "_wheres", "_groups", "_havings", "_orders", "_ctes"):
+        for name in ("_columns", "_distinct_on", "_joins", "_wheres", "_fixed", "_groups", "_havings", "_orders", "_ctes"):
             setattr(self, name, list(getattr(self, name)))
         return self
 
@@ -355,12 +357,29 @@ class Query:
 
     # compile
 
+    def fixed_where(self, *args, **kwargs):
+        """where(), but kept apart from the caller's conditions so an or_where can't get around it."""
+        n = len(self._wheres)
+        self.where(*args, **kwargs)
+        self._fixed.extend(self._wheres[n:])
+        del self._wheres[n:]
+        return self
+
     def _compile_wheres(self):
         parts, params = [], []
         for i, (boolean, sql, p) in enumerate(self._wheres):
             parts.append(sql if i == 0 else f"{boolean} {sql}")
             params.extend(p)
-        return " ".join(parts), params
+        user = " ".join(parts)
+        if not self._fixed:
+            return user, params
+        fixed, fparams = [], []
+        for _, sql, p in self._fixed:
+            fixed.append(sql)
+            fparams.extend(p)
+        if user:
+            fixed.append(f"({user})")
+        return " AND ".join(fixed), fparams + params
 
     def _compile_columns(self, params):
         if not self._columns:
@@ -518,6 +537,9 @@ class Query:
         last = None
         while True:
             q = self.clone().reorder().order_by(key, "asc").limit(size)
+            # the caller's conditions in one group, so an or_where in them can't skip the keyset
+            sql, params = q._compile_wheres()
+            q._fixed, q._wheres = ([("AND", f"({sql})", params)] if sql else []), []
             if last is not None:
                 q.where(key, ">", last)
             rows = q.get()
