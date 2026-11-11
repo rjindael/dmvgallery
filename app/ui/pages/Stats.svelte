@@ -122,8 +122,8 @@
         <section class="mt-8">
             <h2 class="h2">Review Game</h2>
             <p>
-                {players.players.toLocaleString()} people have made {players.guesses.toLocaleString()} calls and matched the state
-                {players.accuracy}% of the time. <Link href="/play" class="link">Try it yourself</Link>.
+                {players.players.toLocaleString()} people have made {players.guesses.toLocaleString()} decisions and guessed the state's
+                decision correctly {players.accuracy}% of the time. <Link href="/play" class="link">Try it yourself</Link>.
             </p>
         </section>
     {/if}

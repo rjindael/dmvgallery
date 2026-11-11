@@ -96,8 +96,8 @@
         </section>
         {#if players?.guesses}
             <p class="mt-4 text-sm text-muted">
-                {players.players.toLocaleString()} people have made {players.guesses.toLocaleString()} calls so far and matched the state
-                {players.accuracy}% of the time.{#if accuracy !== null} You're at {accuracy}%.{/if}
+                {players.players.toLocaleString()} people have made {players.guesses.toLocaleString()} decisions so far and guessed the state's
+                decision correctly {players.accuracy}% of the time.{#if accuracy !== null}{" "}You're at {accuracy}% accuracy.{/if}
             </p>
         {/if}
     {/if}
@@ -117,7 +117,7 @@
                     </tbody>
                 </table>
             {:else}
-                <p class="text-sm">Nobody's on the board yet. Ten calls gets you on it.</p>
+                <p class="text-sm">Nobody's on the board yet. Ten decisions gets you on it.</p>
             {/if}
             {#if !user}
                 <p class="mt-3 text-sm text-muted"><Link href="/login" class="link">Sign in</Link> to show up on the leaderboard.</p>
