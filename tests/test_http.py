@@ -243,3 +243,8 @@ def test_big_or_negative_bodies_are_refused(app):
 
     assert call(2 * 1024 * 1024, b"x") == 413
     assert call(-1) == 400
+
+
+def test_trailing_slash_redirect_keeps_the_query(client):
+    r = client.get("/login/?next=1")
+    assert r.status == 308 and r.headers["location"] == "/login?next=1"

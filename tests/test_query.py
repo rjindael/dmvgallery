@@ -93,3 +93,9 @@ def test_request_paginate_clamps_input():
     assert p.page == 1 and p.per_page == 50 and len(p) == 50
     r = Request({"REQUEST_METHOD": "GET", "QUERY_STRING": "page=abc"})
     assert r.paginate(list(range(5))).page == 1
+
+
+def test_or_where_cannot_escape_fixed_conditions():
+    q = Query("posts").fixed_where("user_id", 1).where("a", 1).or_where("b", 2)
+    sql, params = q.to_sql()
+    assert '"user_id" = %s AND ("a" = %s OR "b" = %s)' in sql and params == [1, 1, 2]

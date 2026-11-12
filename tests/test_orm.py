@@ -187,3 +187,13 @@ def test_order_by_rejects_junk():
     from srv.db.query import Query
     with pytest.raises(ValueError):
         Query("t").order_by("name", "asc nulls first; drop table users --")
+
+
+def test_chunk_with_or_where_terminates():
+    from srv.db import table
+    m, ws = make()
+    seen = []
+    for rows in table("widgets").where("id", ws[0].id).or_where("id", ws[1].id).chunk(1):
+        seen.extend(r["id"] for r in rows)
+        assert len(seen) < 10
+    assert sorted(seen) == sorted([ws[0].id, ws[1].id])
