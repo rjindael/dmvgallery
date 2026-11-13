@@ -235,20 +235,31 @@ class Worker:
             load_schedule()
             scheduler = sched
         log.info("worker listening on %s", ", ".join(self.queues))
-        last_reap = 0
+        last_reap, backoff = 0, 1
         while not self.stopping:
-            if scheduler:
-                scheduler.tick()
-            if time.time() - last_reap > 60:
-                reap()
-                last_reap = time.time()
-            row = claim(self.queues)
+            try:
+                if scheduler:
+                    scheduler.tick()
+                if time.time() - last_reap > 60:
+                    reap()
+                    last_reap = time.time()
+                row = claim(self.queues)
+                backoff = 1
+            except Exception:
+                # the database went away for a moment: wait and try again rather than die and restart
+                log.exception("worker loop failed, retrying in %ss", backoff)
+                time.sleep(backoff)
+                backoff = min(backoff * 2, 30)
+                continue
             if row is None:
                 if self.once:
                     break
                 self.wait()
                 continue
-            run_one(row)
+            try:
+                run_one(row)
+            except Exception:
+                log.exception("job %s bookkeeping failed", row.get("id"))
             self.processed += 1
             if self.max_jobs and self.processed >= self.max_jobs:
                 break
