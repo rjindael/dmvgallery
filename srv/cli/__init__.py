@@ -354,16 +354,26 @@ def queue_failed(args):
 @command("queue:retry", "push failed jobs back on the queue")
 @arg("ids", nargs="*", help="ids, or nothing for all")
 def queue_retry(args):
-    from srv.db import execute, transaction
+    from srv.db import execute, select, transaction
+    from srv.queue import import_job_modules, task
+    import_job_modules()
     where = "WHERE id = ANY(%s)" if args.ids else ""
     params = [[int(i) for i in args.ids]] if args.ids else []
     with transaction():
-        n = execute(
-            "INSERT INTO jobs (queue, task, payload) SELECT queue, task, payload FROM failed_jobs " + where, params
-        )
-        execute("DELETE FROM failed_jobs " + where, params)
+        # delete and requeue in one go: nothing can fail in between and get lost
+        rows = select("DELETE FROM failed_jobs " + where + " RETURNING queue, task, payload", params)
+        for r in rows:
+            try:  # back on the queue with the task's own retries and timeout
+                t = task(r["task"])
+                attempts, timeout = t.retries + 1, t.timeout
+            except Exception:
+                attempts, timeout = 1, 600
+            execute(
+                "INSERT INTO jobs (queue, task, payload, max_attempts, timeout) VALUES (%s, %s, %s, %s, %s)",
+                [r["queue"], r["task"], r["payload"], attempts, timeout],
+            )
     execute("NOTIFY circus_jobs")
-    out(f"retried {n} jobs", "green")
+    out(f"retried {len(rows)} jobs", "green")
 
 
 @command("schedule:run", "run the scheduler loop")
