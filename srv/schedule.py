@@ -68,12 +68,32 @@ class Cron:
         return day_ok or wd_ok
 
     def next_after(self, t):
-        t = t.replace(second=0, microsecond=0) + timedelta(minutes=1)
-        for _ in range(60 * 24 * 366):
-            if self.matches(t):
-                return t
-            t += timedelta(minutes=1)
+        """Next minute this fires after t. Walks days, not minutes, so a Feb 29 cron (up to 8 years
+        away) is still quick to find."""
+        start = t.replace(second=0, microsecond=0) + timedelta(minutes=1)
+        day = start.replace(hour=0, minute=0)
+        hours, minutes = sorted(self.hours), sorted(self.minutes)
+        for _ in range(366 * 9):
+            probe = day.replace(hour=hours[0], minute=minutes[0])
+            if probe.month in self.months and self._day_ok(probe):
+                for h in hours:
+                    for m in minutes:
+                        cand = day.replace(hour=h, minute=m)
+                        if cand >= start:
+                            return cand
+            day += timedelta(days=1)
         raise ValueError(f"cron {self.expr!r} never fires")
+
+    def _day_ok(self, t):
+        day_ok = t.day in self.days
+        wd_ok = (t.isoweekday() % 7) in self.weekdays
+        if self.any_day and self.any_weekday:
+            return True
+        if self.any_day:
+            return wd_ok
+        if self.any_weekday:
+            return day_ok
+        return day_ok or wd_ok
 
 
 class Entry:
@@ -137,24 +157,16 @@ class Scheduler:
         self._last_tick = time.time()
         now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
         ran = []
-        names = [e.name for e in self.entries if e.fn]
-        if len(names) != len(set(names)):
-            dupes = sorted({n for n in names if names.count(n) > 1})
-            raise ValueError(f"scheduled tasks need unique names: {', '.join(dupes)}")
         for e in self.entries:
             if e.fn is None:
                 continue
-            with db.transaction():
-                if not db.scalar("SELECT pg_try_advisory_xact_lock(%s)", [e.lock_id]):
-                    continue
-                last = db.scalar("SELECT last_run FROM schedule_runs WHERE name = %s", [e.name])
-                if not e.due(last, now):
-                    continue
-                db.execute(
-                    "INSERT INTO schedule_runs (name, last_run) VALUES (%s, %s) "
-                    "ON CONFLICT (name) DO UPDATE SET last_run = EXCLUDED.last_run",
-                    [e.name, now],
-                )
+            try:
+                fire = self._claim(e, now)
+            except Exception:
+                log.exception("scheduled task %s: couldn't check whether it's due", e.name)
+                continue
+            if not fire:
+                continue
             try:
                 e.fn()
                 ran.append(e.name)
@@ -162,6 +174,28 @@ class Scheduler:
             except Exception:
                 log.exception("scheduled task %s failed", e.name)
         return ran
+
+    def _claim(self, e, now):
+        """True if this entry is due and we got it (the advisory lock stops other schedulers)."""
+        with db.transaction():
+            if not db.scalar("SELECT pg_try_advisory_xact_lock(%s)", [e.lock_id]):
+                return False
+            last = db.scalar("SELECT last_run FROM schedule_runs WHERE name = %s", [e.name])
+            if not e.due(last, now):
+                return False
+            db.execute(
+                "INSERT INTO schedule_runs (name, last_run) VALUES (%s, %s) "
+                "ON CONFLICT (name) DO UPDATE SET last_run = EXCLUDED.last_run",
+                [e.name, now],
+            )
+            return True
+
+    def validate(self):
+        """Checked once when the schedule loads, so a mistake fails at startup instead of every tick."""
+        names = [e.name for e in self.entries if e.fn]
+        if len(names) != len(set(names)):
+            dupes = sorted({n for n in names if names.count(n) > 1})
+            raise ValueError(f"scheduled tasks need unique names: {', '.join(dupes)}")
 
     def run_forever(self):
         while True:
@@ -178,3 +212,4 @@ def load_schedule():
     except ModuleNotFoundError as e:
         if e.name != "app.schedule":
             raise
+    scheduler.validate()
