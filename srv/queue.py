@@ -125,7 +125,9 @@ def claim(queues):
 
 
 def reap():
-    """Jobs whose worker died (or ran past the timeout) on their last attempt go to failed_jobs."""
+    """Jobs whose worker died (or ran past the timeout) on their last attempt go to failed_jobs.
+    Failed jobs older than a month are dropped so the table doesn't grow forever."""
+    db.execute("DELETE FROM failed_jobs WHERE failed_at < now() - interval '30 days'")
     with db.transaction():
         dead = db.select(
             "DELETE FROM jobs WHERE attempts >= max_attempts AND reserved_at IS NOT NULL "
