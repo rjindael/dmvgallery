@@ -12,6 +12,7 @@ import contextvars
 import hashlib
 import html
 import json
+import time
 from functools import lru_cache
 
 from srv.config import APP, config
@@ -45,11 +46,19 @@ def lazy(fn):
     return Lazy(fn)
 
 
+_hot = {"at": 0.0, "url": None}
+
+
 def _hot_url():
-    try:
-        return HOT.read_text().strip() or None
-    except OSError:
-        return None
+    # the dev server's hot file, looked at no more than every couple of seconds
+    now = time.monotonic()
+    if now - _hot["at"] > 2:
+        try:
+            _hot["url"] = HOT.read_text().strip() or None
+        except OSError:
+            _hot["url"] = None
+        _hot["at"] = now
+    return _hot["url"]
 
 
 @lru_cache(maxsize=1)
@@ -64,11 +73,16 @@ def manifest():
         return None
 
 
+@lru_cache(maxsize=1)
+def _version_cached(mtime):
+    return hashlib.md5(MANIFEST.read_bytes()).hexdigest()[:12]
+
+
 def version():
     if _hot_url():
         return "dev"
     try:
-        return hashlib.md5(MANIFEST.read_bytes()).hexdigest()[:12]
+        return _version_cached(MANIFEST.stat().st_mtime)
     except FileNotFoundError:
         return "none"
 
@@ -169,11 +183,17 @@ SHELL = """<!DOCTYPE html>
 """
 
 
+@lru_cache(maxsize=2)
+def _shell_cached(path, mtime):
+    return path.read_text()
+
+
 def _shell():
     custom = UI / "app.html"
-    if custom.exists():
-        return custom.read_text()
-    return SHELL
+    try:
+        return _shell_cached(custom, custom.stat().st_mtime)
+    except FileNotFoundError:
+        return SHELL
 
 
 def page_object(request, component, props):
