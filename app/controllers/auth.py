@@ -7,6 +7,7 @@ from srv.config import config
 from srv.db.connection import transaction
 from srv.http.errors import ValidationError, abort
 from srv.http.middleware import throttle_key
+from srv.security import hash_password
 from srv.http.response import redirect
 from srv.view import render
 
@@ -47,6 +48,8 @@ class AuthController:
             rules["invite"] = "required|string|max:64"
         data = request.validate(rules, {"invite.required": "You need an invite code to sign up."})
         code = data.pop("invite", None)
+        # scrypt takes a while; do it before the transaction so the invite row and a connection aren't held for it
+        hashed = hash_password(data.pop("password"))
         with transaction():
             invited_by = None
             if mode == "invite":
@@ -54,7 +57,9 @@ class AuthController:
                 if invited_by is False:
                     raise ValidationError({"invite": ["That invite code isn't valid, or it's been used up."]})
             try:
-                user = User.create(**data)
+                user = User(**data)
+                user.set_hashed_password(hashed)
+                user.save()
             except UniqueViolation:  # two sign ups with the same email at the same moment
                 raise ValidationError({"email": ["That email is already taken."]})
             if invited_by:

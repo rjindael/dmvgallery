@@ -7,6 +7,13 @@ from srv.http.router import router
 
 router.get("/", home, name="home")
 
+
+def health(request):
+    """For the container healthcheck and uptime monitors: up, and can reach the database."""
+    from srv.db import scalar
+    scalar("SELECT 1")
+    return {"ok": True}
+
 with router.group(middleware=["guest"]):
     router.get("/login", (AuthController, "login_form"), name="login")
     router.post("/login", (AuthController, "login"), middleware=["throttle:10,1"])
@@ -17,4 +24,4 @@ router.post("/logout", (AuthController, "logout"), name="logout", middleware=["a
 router.get("/invite", (AuthController, "invite"), name="invite", middleware=["auth"])
 
 with router.group(prefix="/api", without=["session", "user", "csrf"]):
-    router.get("/health", lambda request: {"ok": True})
+    router.get("/health", health)
