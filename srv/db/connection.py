@@ -7,6 +7,7 @@ thread/task reuses the same connection, so models and raw queries compose.
 import atexit
 import contextvars
 import logging
+import threading
 import time
 from contextlib import contextmanager
 
@@ -46,19 +47,26 @@ def _configure(conn):
         conn.commit()
 
 
+_pool_lock = threading.Lock()
+
+
 def pool():
     global _pool
     if _pool is None:
-        _pool = ConnectionPool(
-            dsn(),
-            min_size=config("database.pool_min", 1),
-            max_size=config("database.pool_max", 10),
-            kwargs={"row_factory": dict_row, "autocommit": True},
-            configure=_configure,
-            open=True,
-            name="circus",
-        )
-        atexit.register(close)
+        with _pool_lock:  # two first requests at once mustn't build two pools
+            if _pool is None:
+                _pool = ConnectionPool(
+                    dsn(),
+                    min_size=config("database.pool_min", 1),
+                    max_size=config("database.pool_max", 10),
+                    kwargs={"row_factory": dict_row, "autocommit": True},
+                    configure=_configure,
+                    # after a postgres restart, a dead connection is noticed here instead of failing a request
+                    check=ConnectionPool.check_connection,
+                    open=True,
+                    name="circus",
+                )
+                atexit.register(close)
     return _pool
 
 

@@ -344,6 +344,17 @@ def queue_work(args):
     out(f"processed {n} jobs", "dim")
 
 
+@command("queue:health", "exit 0 if the database is reachable (for the worker healthcheck)")
+def queue_health(args):
+    from srv.db import scalar
+    try:
+        scalar("SELECT 1")
+        return 0
+    except Exception as e:
+        out(str(e), "red")
+        return 1
+
+
 @command("queue:failed", "list failed jobs")
 def queue_failed(args):
     from srv.db import select
