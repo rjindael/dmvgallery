@@ -5,6 +5,7 @@ Fluent query builder for Postgres.
 """
 import copy
 import math
+import re
 
 from srv.db import connection as db
 from srv.db.connection import quote
@@ -37,7 +38,7 @@ def _col(value):
     if isinstance(value, Raw):
         return value.sql
     if " as " in value.lower():
-        name, _, alias = value.partition(" as ") if " as " in value else value.partition(" AS ")
+        name, alias = re.split(r"\s+as\s+", value, maxsplit=1, flags=re.I)
         return f"{_col(name.strip())} AS {quote(alias.strip())}"
     return quote(value)
 
@@ -567,6 +568,8 @@ class Query:
 
     def _insert_sql(self, rows):
         columns = list(rows[0].keys())
+        if any(set(r) != set(columns) for r in rows[1:]):
+            raise ValueError("every row in one insert needs the same keys")
         placeholders = "(" + ", ".join(["%s"] * len(columns)) + ")"
         params = []
         for row in rows:
@@ -632,7 +635,13 @@ class Query:
         where, params = self._compile_wheres()
         return (f" WHERE {where}" if where else ""), params
 
+    def _no_limit(self, what):
+        # postgres UPDATE/DELETE have no LIMIT/ORDER/JOIN; quietly ignoring them would hit every matching row
+        if self._limit is not None or self._orders or self._joins:
+            raise ValueError(f"{what}() can't use limit, order_by or joins; select the ids first and where_in them")
+
     def update(self, values, returning=None):
+        self._no_limit("update")
         if not values:
             return 0
         sets, params = [], []
@@ -659,6 +668,7 @@ class Query:
         return self.increment(column, -amount, extra)
 
     def delete(self, returning=None):
+        self._no_limit("delete")
         where, params = self._where_clause()
         sql = f"DELETE FROM {quote(self._table)}{where}" + self._returning(returning)
         if returning:

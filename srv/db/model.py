@@ -19,6 +19,7 @@ import json
 import re
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
@@ -278,9 +279,10 @@ class HasMany(Relation):
 
     def count_subquery(self):
         owner = self.owner
+        trashed = ' AND sub."deleted_at" IS NULL' if self.model.soft_deletes else ""
         return Raw(
             f'(SELECT count(*) FROM "{self.model.table}" AS sub '
-            f'WHERE sub."{self.foreign_key}" = "{owner.table}"."{self.local_key}")'
+            f'WHERE sub."{self.foreign_key}" = "{owner.table}"."{self.local_key}"{trashed})'
         )
 
     def create(self, instance, **attrs):
@@ -784,6 +786,8 @@ def serialize(value):
         return value.isoformat()
     if isinstance(value, Decimal):
         return float(value)
+    if isinstance(value, UUID):
+        return str(value)
     if isinstance(value, (set, frozenset, tuple)):
         return list(value)
     if hasattr(value, "to_dict"):
