@@ -1,3 +1,4 @@
+import ipaddress
 import json
 from email.parser import BytesParser
 from email.policy import HTTP
@@ -6,7 +7,8 @@ from urllib.parse import parse_qs
 
 from srv.http.errors import HttpError
 
-MAX_BODY = 32 * 1024 * 1024
+MAX_BODY = 32 * 1024 * 1024  # hard ceiling; the configured limit (app.max_body) is normally far lower
+MAX_PARTS = 1000
 
 
 class UploadedFile:
@@ -22,6 +24,38 @@ class UploadedFile:
     def save(self, path):
         with open(path, "wb") as f:
             f.write(self.data)
+
+
+PRIVATE = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")]
+_networks = {}
+
+
+def _trusted(addr):
+    """TRUSTED_PROXIES: addresses or cidr ranges, comma separated. "private" means loopback and
+    private networks, which is what a proxy or tunnel on the same box as docker looks like."""
+    from srv.config import config
+    entries = tuple(config("app.trusted_proxies", []))
+    if not addr or not entries:
+        return False
+    if entries not in _networks:
+        nets = []
+        for e in entries:
+            if e == "private":
+                nets.extend(PRIVATE)
+            elif e == "*":
+                import logging
+                logging.getLogger("circus.http").warning('TRUSTED_PROXIES="*" is ignored; list your proxy, or use "private"')
+            else:
+                try:
+                    nets.append(ipaddress.ip_network(e, strict=False))
+                except ValueError:
+                    pass
+        _networks[entries] = nets
+    try:
+        ip = ipaddress.ip_address(addr)
+    except ValueError:
+        return False
+    return any(ip in n for n in _networks[entries])
 
 
 def _flatten(parsed):
@@ -46,7 +80,10 @@ class Request:
         self._cookies = None
 
         if self.method == "POST":
-            override = self.headers_get("x-http-method-override") or self.form.get("_method")
+            # only small urlencoded forms are parsed this early; anything else has to use the header
+            override = self.headers_get("x-http-method-override")
+            if override is None and self.content_type == "application/x-www-form-urlencoded":
+                override = self.form.get("_method")
             if isinstance(override, str) and override.upper() in ("PUT", "PATCH", "DELETE"):
                 self.method = override.upper()
 
@@ -82,9 +119,7 @@ class Request:
     @property
     def from_trusted_proxy(self):
         """X-Forwarded-* only counts when the connection comes from a proxy we know about."""
-        from srv.config import config
-        trusted = config("app.trusted_proxies", [])
-        return "*" in trusted or self.environ.get("REMOTE_ADDR") in trusted
+        return _trusted(self.environ.get("REMOTE_ADDR"))
 
     def _forwarded(self, name):
         return self.headers_get(name) if self.from_trusted_proxy else None
@@ -106,8 +141,12 @@ class Request:
     def ip(self):
         forwarded = self._forwarded("x-forwarded-for")
         if forwarded:
-            # the closest hop is the one our proxy appended
-            return forwarded.split(",")[-1].strip()
+            # the closest hop is the one our proxy appended; anything that isn't an address is ignored
+            hop = forwarded.split(",")[-1].strip()
+            try:
+                return str(ipaddress.ip_address(hop))
+            except ValueError:
+                pass
         return self.environ.get("REMOTE_ADDR")
 
     @property
@@ -120,8 +159,11 @@ class Request:
             try:
                 length = int(self.environ.get("CONTENT_LENGTH") or 0)
             except ValueError:
-                length = 0
-            if length > MAX_BODY:
+                raise HttpError(400, "bad content length")
+            if length < 0:
+                raise HttpError(400, "bad content length")
+            from srv.config import config
+            if length > min(MAX_BODY, int(config("app.max_body", 1024 * 1024))):
                 raise HttpError(413)
             stream = self.environ.get("wsgi.input")
             self._body = stream.read(length) if stream and length else b""
@@ -143,6 +185,9 @@ class Request:
         return self._files
 
     def _parse_multipart(self):
+        boundary = (self.environ.get("CONTENT_TYPE") or "").partition("boundary=")[2].strip('"; ').encode()
+        if not boundary or self.body.count(b"--" + boundary) > MAX_PARTS:
+            raise HttpError(413, "too many parts")
         header = f"Content-Type: {self.environ.get('CONTENT_TYPE')}\r\n\r\n".encode()
         msg = BytesParser(policy=HTTP).parsebytes(header + self.body)
         for part in msg.iter_parts():
@@ -243,6 +288,19 @@ class Request:
             from srv.db.query import Paginator
             return Paginator.from_list(query, page, size)
         return query.paginate(page, size)
+
+    @property
+    def csrf_token(self):
+        """What forms and the client send back. A mac of the csrf cookie, so the cookie alone isn't it."""
+        import hashlib
+        import hmac as _hmac
+        from srv.security import app_key
+        seed = getattr(self, "csrf_seed", "") or ""
+        return _hmac.new(app_key(), b"csrf|" + seed.encode(), hashlib.sha256).hexdigest()
+
+    def rotate_csrf(self):
+        from srv.security import token
+        self.csrf_seed, self.csrf_rotated = token(32), True
 
     def validate(self, rules, messages=None):
         from srv.validation import validate

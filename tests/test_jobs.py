@@ -97,3 +97,13 @@ def test_lambda_needs_a_name():
     s = Scheduler()
     with pytest.raises(ValueError):
         s.every(hours=1).run(lambda: None)
+
+
+def test_cron_far_away_is_found_quickly():
+    import time
+    from datetime import datetime, timezone
+    from srv.schedule import Cron
+    t = time.perf_counter()
+    nxt = Cron("0 0 29 2 *").next_after(datetime(2025, 3, 1, tzinfo=timezone.utc))
+    assert nxt == datetime(2028, 2, 29, tzinfo=timezone.utc) and time.perf_counter() - t < 0.5
+    assert Cron("*/15 * * * *").next_after(datetime(2025, 1, 1, 10, 7, tzinfo=timezone.utc)).minute == 15

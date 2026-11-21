@@ -68,10 +68,12 @@ def _local_ttl(ttl):
     return min(ttl, cap) if ttl else cap
 
 
+# the local layer keeps encoded json and decodes on every hit: callers each get their own copy,
+# so one thread changing a cached dict can't change it for everyone else
 def get(key, default=None):
-    value = _local.get(key)
-    if value is not _MISS:
-        return value
+    encoded = _local.get(key)
+    if encoded is not _MISS:
+        return json.loads(encoded)
     if _driver() == "memory":
         return default
     row = db.select_one(
@@ -82,26 +84,25 @@ def get(key, default=None):
     if row is None:
         return default
     if row["ttl"] is None or row["ttl"] > 0:
-        _local.put(key, row["value"], _local_ttl(row["ttl"]))
+        _local.put(key, _json(row["value"]), _local_ttl(row["ttl"]))
     return row["value"]
 
 
 def put(key, value, ttl=None):
     ttl = _seconds(ttl)
-    if _driver() == "memory":
-        _local.put(key, value, ttl)
-        return value
     encoded = _json(value)
-    # keep the local copy identical to what a db read would give back
-    value = json.loads(encoded)
+    if _driver() == "memory":
+        _local.put(key, encoded, ttl)
+        return json.loads(encoded)
+    # what the caller gets back is the same as a later read would give
     db.execute(
         "INSERT INTO cache (key, value, expires_at) VALUES (%s, %s::jsonb, "
         "CASE WHEN %s::int IS NULL THEN NULL ELSE now() + make_interval(secs => %s::int) END) "
         "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, expires_at = EXCLUDED.expires_at",
         [key, encoded, ttl, ttl],
     )
-    _local.put(key, value, _local_ttl(ttl))
-    return value
+    _local.put(key, encoded, _local_ttl(ttl))
+    return json.loads(encoded)
 
 
 def _json(value):
@@ -113,10 +114,24 @@ def has(key):
     return get(key, _MISS) is not _MISS
 
 
+_locks = {}
+_locks_guard = threading.Lock()
+
+
 def remember(key, ttl, fn):
     value = get(key, _MISS)
-    if value is _MISS:
-        value = put(key, fn(), ttl)
+    if value is not _MISS:
+        return value
+    # one thread computes a missing value; the rest wait for it instead of all doing the work
+    with _locks_guard:
+        lock = _locks.setdefault(key, threading.Lock())
+        if len(_locks) > 4096:
+            _locks.clear()
+            _locks[key] = lock
+    with lock:
+        value = get(key, _MISS)
+        if value is _MISS:
+            value = put(key, fn(), ttl)
     return value
 
 

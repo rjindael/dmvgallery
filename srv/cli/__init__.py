@@ -175,6 +175,25 @@ def migrate(args):
         seed(argparse.Namespace(seeder="DatabaseSeeder"))
 
 
+@command("migrate:wait", "wait until another process has run every migration")
+@arg("--timeout", type=int, default=300)
+def migrate_wait(args):
+    import time
+    from srv.db import migrator
+    deadline = time.time() + args.timeout
+    while True:
+        try:
+            left = migrator.pending()
+        except Exception:  # migrations table not there yet
+            left = ["?"]
+        if not left:
+            return 0
+        if time.time() > deadline:
+            out(f"still waiting on {len(left)} migrations", "red")
+            return 1
+        time.sleep(2)
+
+
 @command("migrate:rollback", "undo the last batch")
 @arg("--step", type=int, default=1)
 def rollback(args):
@@ -325,6 +344,17 @@ def queue_work(args):
     out(f"processed {n} jobs", "dim")
 
 
+@command("queue:health", "exit 0 if the database is reachable (for the worker healthcheck)")
+def queue_health(args):
+    from srv.db import scalar
+    try:
+        scalar("SELECT 1")
+        return 0
+    except Exception as e:
+        out(str(e), "red")
+        return 1
+
+
 @command("queue:failed", "list failed jobs")
 def queue_failed(args):
     from srv.db import select
@@ -335,16 +365,26 @@ def queue_failed(args):
 @command("queue:retry", "push failed jobs back on the queue")
 @arg("ids", nargs="*", help="ids, or nothing for all")
 def queue_retry(args):
-    from srv.db import execute, transaction
+    from srv.db import execute, select, transaction
+    from srv.queue import import_job_modules, task
+    import_job_modules()
     where = "WHERE id = ANY(%s)" if args.ids else ""
     params = [[int(i) for i in args.ids]] if args.ids else []
     with transaction():
-        n = execute(
-            "INSERT INTO jobs (queue, task, payload) SELECT queue, task, payload FROM failed_jobs " + where, params
-        )
-        execute("DELETE FROM failed_jobs " + where, params)
+        # delete and requeue in one go: nothing can fail in between and get lost
+        rows = select("DELETE FROM failed_jobs " + where + " RETURNING queue, task, payload", params)
+        for r in rows:
+            try:  # back on the queue with the task's own retries and timeout
+                t = task(r["task"])
+                attempts, timeout = t.retries + 1, t.timeout
+            except Exception:
+                attempts, timeout = 1, 600
+            execute(
+                "INSERT INTO jobs (queue, task, payload, max_attempts, timeout) VALUES (%s, %s, %s, %s, %s)",
+                [r["queue"], r["task"], r["payload"], attempts, timeout],
+            )
     execute("NOTIFY circus_jobs")
-    out(f"retried {n} jobs", "green")
+    out(f"retried {len(rows)} jobs", "green")
 
 
 @command("schedule:run", "run the scheduler loop")

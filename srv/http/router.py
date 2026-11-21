@@ -16,6 +16,8 @@ import re
 from contextlib import contextmanager
 from urllib.parse import urlencode
 
+import psycopg.errors
+
 from srv.http.errors import HttpError
 
 CONVERTERS = {
@@ -43,7 +45,7 @@ class Route:
         self.converters = {}
         self.regex = self._compile(path)
         self._signature = None
-        self._bindings = None
+        self._bound = None
 
     def _compile(self, path):
         out, pos = "", 0
@@ -101,15 +103,15 @@ class Route:
         return h
 
     def bindings(self, fn):
-        if self._bindings is None:
+        """Which params are models, and which params the handler accepts. Worked out once, then
+        published in one assignment so a second thread never sees it half built."""
+        if self._bound is None:
             from srv.db.model import Model
-            self._bindings = {}
+            bindings, accepted, var_kw = {}, set(), False
             try:
                 sig = inspect.signature(fn)
             except (TypeError, ValueError):
                 sig = None
-            accepted = set()
-            var_kw = False
             if sig:
                 for p in sig.parameters.values():
                     if p.kind == p.VAR_KEYWORD:
@@ -117,19 +119,26 @@ class Route:
                     accepted.add(p.name)
                     ann = p.annotation
                     if isinstance(ann, type) and issubclass(ann, Model):
-                        self._bindings[p.name] = ann
-            self._accepts = None if var_kw or not sig else accepted
-        return self._bindings
+                        bindings[p.name] = ann
+            self._bound = (bindings, None if var_kw or not sig else accepted)
+        return self._bound
 
     def call(self, request):
         fn = self.callable()
-        bindings = self.bindings(fn)
+        bindings, accepts = self.bindings(fn)
         kwargs = {}
         for k, v in request.params.items():
-            if self._accepts is not None and k not in self._accepts:
+            if accepts is not None and k not in accepts:
                 continue
             model = bindings.get(k)
-            kwargs[k] = model.query().find_or_fail(v) if model else v
+            if model:
+                try:
+                    kwargs[k] = model.query().find_or_fail(v)
+                except psycopg.errors.DataError:  # /users/abc when ids are numbers: not found, not a crash
+                    from srv.db.model import ModelNotFound
+                    raise ModelNotFound(f"{model.__name__} {v!r}")
+            else:
+                kwargs[k] = v
         return fn(request, **kwargs)
 
     def __repr__(self):

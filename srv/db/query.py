@@ -5,6 +5,7 @@ Fluent query builder for Postgres.
 """
 import copy
 import math
+import re
 
 from srv.db import connection as db
 from srv.db.connection import quote
@@ -37,9 +38,12 @@ def _col(value):
     if isinstance(value, Raw):
         return value.sql
     if " as " in value.lower():
-        name, _, alias = value.partition(" as ") if " as " in value else value.partition(" AS ")
+        name, alias = re.split(r"\s+as\s+", value, maxsplit=1, flags=re.I)
         return f"{_col(name.strip())} AS {quote(alias.strip())}"
     return quote(value)
+
+
+JOIN_OPS = {"=", "!=", "<>", "<", ">", "<=", ">="}
 
 
 class Paginator:
@@ -109,6 +113,8 @@ class Query:
         self._distinct_on = []
         self._joins = []
         self._wheres = []
+        # conditions the query is built on (a relation's key, a keyset): always ANDed outside the caller's
+        self._fixed = []
         self._groups = []
         self._havings = []
         self._orders = []
@@ -121,7 +127,7 @@ class Query:
         return copy.copy(self)._copy_lists()
 
     def _copy_lists(self):
-        for name in ("_columns", "_distinct_on", "_joins", "_wheres", "_groups", "_havings", "_orders", "_ctes"):
+        for name in ("_columns", "_distinct_on", "_joins", "_wheres", "_fixed", "_groups", "_havings", "_orders", "_ctes"):
             setattr(self, name, list(getattr(self, name)))
         return self
 
@@ -352,12 +358,29 @@ class Query:
 
     # compile
 
+    def fixed_where(self, *args, **kwargs):
+        """where(), but kept apart from the caller's conditions so an or_where can't get around it."""
+        n = len(self._wheres)
+        self.where(*args, **kwargs)
+        self._fixed.extend(self._wheres[n:])
+        del self._wheres[n:]
+        return self
+
     def _compile_wheres(self):
         parts, params = [], []
         for i, (boolean, sql, p) in enumerate(self._wheres):
             parts.append(sql if i == 0 else f"{boolean} {sql}")
             params.extend(p)
-        return " ".join(parts), params
+        user = " ".join(parts)
+        if not self._fixed:
+            return user, params
+        fixed, fparams = [], []
+        for _, sql, p in self._fixed:
+            fixed.append(sql)
+            fparams.extend(p)
+        if user:
+            fixed.append(f"({user})")
+        return " AND ".join(fixed), fparams + params
 
     def _compile_columns(self, params):
         if not self._columns:
@@ -393,6 +416,8 @@ class Query:
                 sql += f" {table.sql}"
                 params.extend(table.params)
             else:
+                if op not in JOIN_OPS:
+                    raise ValueError(f"bad join operator {op!r}")
                 sql += f" {kind} JOIN {_col(table)} ON {_col(first)} {op} {_col(second)}"
         return sql
 
@@ -471,7 +496,7 @@ class Query:
         q = self.clone().reorder().limit(None).offset(None)
         if q._groups or q._distinct:
             sql, params = q.to_sql()
-            return db.scalar(f"SELECT {fn}({column}) FROM ({sql}) AS agg", params)
+            return db.scalar(f"SELECT {fn}({column if column == '*' else quote(column.split('.')[-1])}) FROM ({sql}) AS agg", params)
         q._columns = [Raw(f"{fn}({column if column == '*' else _col(column)}) AS aggregate")]
         sql, params = q.to_sql()
         return db.scalar(sql, params)
@@ -503,6 +528,8 @@ class Query:
         per_page = max(1, min(int(per_page or 15), 500))
         if total is None:
             total = self.count()
+        # past the end is the last page, not a huge OFFSET scan
+        page = min(page, max(1, math.ceil(total / per_page)))
         items = self.clone().for_page(page, per_page).get()
         return Paginator(items, total, page, per_page)
 
@@ -511,6 +538,9 @@ class Query:
         last = None
         while True:
             q = self.clone().reorder().order_by(key, "asc").limit(size)
+            # the caller's conditions in one group, so an or_where in them can't skip the keyset
+            sql, params = q._compile_wheres()
+            q._fixed, q._wheres = ([("AND", f"({sql})", params)] if sql else []), []
             if last is not None:
                 q.where(key, ">", last)
             rows = q.get()
@@ -538,6 +568,8 @@ class Query:
 
     def _insert_sql(self, rows):
         columns = list(rows[0].keys())
+        if any(set(r) != set(columns) for r in rows[1:]):
+            raise ValueError("every row in one insert needs the same keys")
         placeholders = "(" + ", ".join(["%s"] * len(columns)) + ")"
         params = []
         for row in rows:
@@ -603,7 +635,13 @@ class Query:
         where, params = self._compile_wheres()
         return (f" WHERE {where}" if where else ""), params
 
+    def _no_limit(self, what):
+        # postgres UPDATE/DELETE have no LIMIT/ORDER/JOIN; quietly ignoring them would hit every matching row
+        if self._limit is not None or self._orders or self._joins:
+            raise ValueError(f"{what}() can't use limit, order_by or joins; select the ids first and where_in them")
+
     def update(self, values, returning=None):
+        self._no_limit("update")
         if not values:
             return 0
         sets, params = [], []
@@ -630,6 +668,7 @@ class Query:
         return self.increment(column, -amount, extra)
 
     def delete(self, returning=None):
+        self._no_limit("delete")
         where, params = self._where_clause()
         sql = f"DELETE FROM {quote(self._table)}{where}" + self._returning(returning)
         if returning:

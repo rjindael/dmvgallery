@@ -1,9 +1,13 @@
+from psycopg.errors import UniqueViolation
+
 from app.models.invite import Invite
 from app.models.user import User
 from srv import auth
 from srv.config import config
 from srv.db.connection import transaction
 from srv.http.errors import ValidationError, abort
+from srv.http.middleware import throttle_key
+from srv.security import hash_password
 from srv.http.response import redirect
 from srv.view import render
 
@@ -18,7 +22,9 @@ class AuthController:
         return render("Auth/Login", {"registration": registration()}, title="Sign in")
 
     def login(self, request):
-        data = request.validate({"email": "required|email", "password": "required|string"})
+        data = request.validate({"email": "required|email|max:254", "password": "required|string|max:200"})
+        # per account as well as per ip, so guesses spread over many addresses still get slowed down
+        throttle_key(f"login|{data['email'].lower()}", 10)
         if auth.attempt(request, data["email"], data["password"]) is None:
             raise ValidationError({"email": ["Those credentials don't match our records."]})
         return redirect(auth.intended(request), 303)
@@ -42,13 +48,20 @@ class AuthController:
             rules["invite"] = "required|string|max:64"
         data = request.validate(rules, {"invite.required": "An invite code is required to create an account."})
         code = data.pop("invite", None)
+        # scrypt takes a while; do it before the transaction so the invite row and a connection aren't held for it
+        hashed = hash_password(data.pop("password"))
         with transaction():
             invited_by = None
             if mode == "invite":
                 invited_by = Invite.redeem(code)
                 if invited_by is False:
                     raise ValidationError({"invite": ["That invite code is not valid or has already been used."]})
-            user = User.create(**data)
+            try:
+                user = User(**data)
+                user.set_hashed_password(hashed)
+                user.save()
+            except UniqueViolation:  # two sign ups with the same email at the same moment
+                raise ValidationError({"email": ["That email is already taken."]})
             if invited_by:
                 user.invited_by = invited_by
                 user.save()

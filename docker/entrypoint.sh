@@ -32,12 +32,16 @@ case "$1" in
             --threads "${WEB_THREADS:-8}" \
             --max-requests 2000 --max-requests-jitter 200 \
             --access-logfile - \
-            --forwarded-allow-ips "*"
+            --forwarded-allow-ips "${FORWARDED_ALLOW_IPS:-127.0.0.1}"
         ;;
     worker)
         wait_for_db
-        # migrations take an advisory lock, so racing the web container is fine
-        python circus.py migrate
+        # the web container migrates; the worker just waits so it never runs against an old schema
+        if [ "${MIGRATE_ON_START:-false}" = "true" ]; then
+            python circus.py migrate
+        else
+            python circus.py migrate:wait
+        fi
         exec python circus.py queue:work --queue "${QUEUES:-default}" --schedule
         ;;
     *)

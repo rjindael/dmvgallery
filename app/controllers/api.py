@@ -7,6 +7,9 @@ from srv.http.errors import abort
 
 
 def health(request):
+    """For the container healthcheck and uptime monitors: up, and can reach the database."""
+    from srv.db import scalar
+    scalar("SELECT 1")
     return {"ok": True}
 
 

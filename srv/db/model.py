@@ -19,10 +19,12 @@ import json
 import re
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
 from srv.db import connection as db
+from srv.db.connection import quote
 from srv.db.query import Paginator, Query, Raw
 
 _registry = {}
@@ -228,7 +230,7 @@ class BelongsTo(Relation):
         value = instance._attributes.get(self.foreign_key)
         if value is None:
             return None
-        return self.model.query().where(self.owner_key, value)
+        return self.model.query().fixed_where(self.owner_key, value)
 
     def eager(self, models, constrain=None):
         keys = {m._attributes.get(self.foreign_key) for m in models} - {None}
@@ -264,7 +266,7 @@ class HasMany(Relation):
         value = instance._attributes.get(self.local_key)
         if value is None:
             return None
-        return self.model.query().where(self.foreign_key, value)
+        return self.model.query().fixed_where(self.foreign_key, value)
 
     def eager(self, models, constrain=None):
         keys = {m._attributes.get(self.local_key) for m in models} - {None}
@@ -277,9 +279,10 @@ class HasMany(Relation):
 
     def count_subquery(self):
         owner = self.owner
+        trashed = ' AND sub."deleted_at" IS NULL' if self.model.soft_deletes else ""
         return Raw(
             f'(SELECT count(*) FROM "{self.model.table}" AS sub '
-            f'WHERE sub."{self.foreign_key}" = "{owner.table}"."{self.local_key}")'
+            f'WHERE sub."{self.foreign_key}" = "{owner.table}"."{self.local_key}"{trashed})'
         )
 
     def create(self, instance, **attrs):
@@ -326,7 +329,7 @@ class BelongsToMany(Relation):
         value = instance._attributes.get(self.owner.primary_key)
         if value is None:
             return None
-        return self._base().where(f"{self.pivot}.{self.foreign_pivot_key}", value)
+        return self._base().fixed_where(f"{self.pivot}.{self.foreign_pivot_key}", value)
 
     def eager(self, models, constrain=None):
         pk = self.owner.primary_key
@@ -418,6 +421,7 @@ class ModelQuery(Query):
             # group the caller's conditions so an or_where can't escape the scope
             sql, params = Query._compile_wheres(q)
             q._wheres = [scope, ("AND", f"({sql})", params)] if sql else [scope]
+            q._fixed = []
             return q
         return None
 
@@ -730,7 +734,7 @@ class Model(metaclass=ModelMeta):
 
     def increment(self, column, amount=1):
         rows = Query(self.table).where(self.primary_key, self.key).update(
-            {column: Raw(f'"{column}" + %s', [amount])}, returning=[column]
+            {column: Raw(f"{quote(column)} + %s", [amount])}, returning=[column]
         )
         if rows:
             self._attributes[column] = self._original[column] = rows[0][column]
@@ -782,6 +786,8 @@ def serialize(value):
         return value.isoformat()
     if isinstance(value, Decimal):
         return float(value)
+    if isinstance(value, UUID):
+        return str(value)
     if isinstance(value, (set, frozenset, tuple)):
         return list(value)
     if hasattr(value, "to_dict"):

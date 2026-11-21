@@ -42,7 +42,11 @@ def attempt(request, identifier, password, field="email"):
     if not check_password(password, user.password):
         return None
     if needs_rehash(user.password):
-        user.password = hash_password(password)
+        fresh = hash_password(password)
+        if hasattr(user, "set_hashed_password"):
+            user.set_hashed_password(fresh)
+        else:
+            user.password = fresh
         user.save()
     login(request, user)
     return user
@@ -60,6 +64,8 @@ def _dummy_hash():
 
 def login(request, user):
     request.session.regenerate()
+    # a fresh csrf token too: one picked up before login (or planted) stops working
+    request.rotate_csrf()
     request.session["_user_id"] = user.key
     request.user = user
 

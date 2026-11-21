@@ -43,6 +43,16 @@ function buildUrl(url, data) {
     return u
 }
 
+// only our own origin gets fetched with circus headers (and the csrf token); anything else is a plain navigation
+const sameOrigin = url => new URL(url, window.location.href).origin === window.location.origin
+const httpUrl = url => {
+    try {
+        return ["http:", "https:"].includes(new URL(url, window.location.href).protocol)
+    } catch {
+        return false
+    }
+}
+
 function headers(extra = {}) {
     return {
         "X-Circus": "true",
@@ -55,6 +65,7 @@ function headers(extra = {}) {
 }
 
 async function request(url, { method = "get", data, only = [], signal, headers: extra = {} }) {
+    if (!sameOrigin(url)) throw new Error(`circus: won't fetch ${url} from another origin`)
     method = method.toLowerCase()
     const init = { method: method.toUpperCase(), headers: headers(extra), signal, credentials: "same-origin" }
     if (only.length) {
@@ -82,17 +93,18 @@ function showHtml(html) {
     })
     const frame = document.createElement("iframe")
     Object.assign(frame.style, { width: "100%", height: "100%", border: "0", borderRadius: "8px", background: "#fff" })
+    // sandboxed with no permissions: whatever the html is, its scripts don't run as us
+    frame.sandbox = ""
+    frame.srcdoc = html
     overlay.appendChild(frame)
     overlay.addEventListener("click", () => overlay.remove())
     document.body.appendChild(overlay)
-    frame.contentDocument.open()
-    frame.contentDocument.write(html)
-    frame.contentDocument.close()
 }
 
 export async function swap(next, options = {}) {
     const { replace = false, preserveScroll = false, preserveState = false, push = true } = options
     const component = await resolveComponent(next.component)
+    if (options.stale?.()) return  // a newer navigation started while this one was loading
     if (!preserveState || next.component !== page.component) {
         swapHook?.(component, next)
     } else {
@@ -111,7 +123,8 @@ export async function swap(next, options = {}) {
     applyHead()
 
     if (push) {
-        const state = { circus: true, page: JSON.parse(JSON.stringify(next)) }
+        // the merged props, not just this response's: a partial reload only carries the keys it asked for
+        const state = { circus: true, page: JSON.parse(JSON.stringify({ ...next, props: page.props })) }
         if (replace || next.url === window.location.pathname + window.location.search) {
             history.replaceState(state, "", next.url)
         } else {
@@ -134,8 +147,15 @@ function applyHead() {
 
 export async function visit(url, options = {}) {
     const { method = "get", onStart, onSuccess, onError, onFinish } = options
+    if (!sameOrigin(url)) {
+        // somewhere else entirely: let the browser go there like a normal link
+        if (method === "get" && httpUrl(url)) window.location.href = new URL(url, window.location.href).href
+        return
+    }
     controller?.abort()
     controller = new AbortController()
+    const mine = controller
+    const stale = () => controller !== mine
     navigation.active = true
     navigation.url = url
     progress.start()
@@ -164,13 +184,22 @@ export async function visit(url, options = {}) {
             res = await request(url, { ...options, signal: controller.signal })
         }
 
+        if (stale()) return
         if (res.status === 409 && res.headers.get("X-Circus-Location")) {
-            window.location.href = res.headers.get("X-Circus-Location")
+            const to = res.headers.get("X-Circus-Location")
+            if (httpUrl(to)) window.location.href = new URL(to, window.location.href).href
+            return
+        }
+        if (res.url && !sameOrigin(res.url)) {
+            // a redirect took us off site: go there for real instead of rendering it inside the app
+            window.location.href = res.url
             return
         }
         if (res.headers.get("X-Circus") === "true") {
             const next = await res.json()
-            await swap(next, options)
+            if (stale()) return
+            await swap(next, { ...options, stale })
+            if (stale()) return
             const errors = next.props?.errors || {}
             if (Object.keys(errors).length) onError?.(errors)
             else onSuccess?.(next)
@@ -183,6 +212,7 @@ export async function visit(url, options = {}) {
             return
         }
         const text = await res.text()
+        if (stale()) return
         if (method === "get" && res.ok) {
             window.location.href = res.url
         } else {
@@ -191,18 +221,24 @@ export async function visit(url, options = {}) {
     } catch (e) {
         if (e.name !== "AbortError") throw e
     } finally {
-        navigation.active = false
-        navigation.url = null
-        progress.done()
+        // only the latest navigation gets to say loading is over
+        if (!stale()) {
+            navigation.active = false
+            navigation.url = null
+            progress.done()
+        }
         onFinish?.()
     }
 }
 
 export function prefetch(url) {
+    if (!sameOrigin(url)) return
+    // drop expired ones so hovering around a big site doesn't keep every response in memory
+    for (const [k, v] of prefetched) if (Date.now() - v.at > PREFETCH_TTL) prefetched.delete(k)
     const key = new URL(url, window.location.href).href
     const hit = prefetched.get(key)
     if (hit && Date.now() - hit.at < PREFETCH_TTL) return
-    const promise = request(url, {})
+    const promise = request(url, { headers: { "X-Circus-Prefetch": "1" } })
     promise.catch(() => prefetched.delete(key))
     prefetched.set(key, { at: Date.now(), promise })
 }

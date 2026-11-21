@@ -13,8 +13,12 @@ middleware = ["security_headers", "session", "user", "csrf"]
 # the json api is public
 cors_origins = ["*"]
 
-# addresses allowed to set X-Forwarded-For/Proto/Host (your reverse proxy), "*" for any
+# who may set X-Forwarded-For/Proto/Host: your reverse proxy's address, cidr ranges,
+# or "private" for anything on loopback or a private network (a proxy or tunnel on the same box)
 trusted_proxies = [p.strip() for p in (_env("TRUSTED_PROXIES") or "").split(",") if p.strip()]
 
 # where rate limit counters live: "database" (shared by every worker and server) or "memory" (one process)
 throttle_store = _env("THROTTLE_STORE", "database")
+
+# biggest request body accepted, in bytes. raise it for upload routes that need it
+max_body = _env("MAX_BODY", 1024 * 1024)

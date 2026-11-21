@@ -161,6 +161,7 @@ def test_favorites(client):
     assert client.post(f"/plates/{pid}/favorite").status in (302, 419)
     client.get("/register")
     client.post("/register", {"name": "rj", "email": "a@b.co", "password": "longenough1", "password_confirmation": "longenough1"})
+    client.get(f"/plates/{pid}")  # signing in hands out a fresh csrf token; pick it up like a browser would
     client.post(f"/plates/{pid}/favorite", headers={"Referer": f"/plates/{pid}"})
     assert Plate.find(pid).favorites_count == 1
     saved = client.get("/favorites", circus=True).json()["props"]["plates"]

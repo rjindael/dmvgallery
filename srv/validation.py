@@ -13,7 +13,8 @@ from datetime import date
 
 from srv.http.errors import ValidationError
 
-EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# bounded pieces, no nested repeats: a long run of dots can't make it backtrack
+EMAIL = re.compile(r"[^@\s]{1,64}@(?:[^@\s.]{1,63}\.)+[^@\s.]{1,63}")
 URL = re.compile(r"^https?://[^\s/$.?#].[^\s]*$", re.I)
 
 MESSAGES = {
@@ -116,7 +117,8 @@ def check(name, args, value, field, data):
             return True, False
         return False, value
     if name == "email":
-        return bool(EMAIL.match(str(value))), str(value).strip()
+        s = str(value).strip()
+        return len(s) <= 254 and bool(EMAIL.fullmatch(s)), s
     if name == "url":
         return bool(URL.match(str(value))), value
     if name in ("min", "max", "between"):
