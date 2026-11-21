@@ -268,4 +268,4 @@ python circus.py test
 
 ## License
 
-Circus is licensed under the GNU Affero General Public License v3. A copy of it has been included with Circus.
+Circus is licensed under the [GNU Affero General Public License v3.0](https://github.com/rjindael/circus/blob/trunk/LICENSE.md). A copy of it has been included with Circus.
