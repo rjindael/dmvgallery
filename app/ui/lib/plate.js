@@ -82,7 +82,7 @@ export function layout(text, state) {
 const BLOCK = "Roboto, Arial, sans-serif"
 const SCRIPT = "'Brush Script MT', 'Segoe Script', 'URW Chancery L', cursive"
 
-export const FONTS = { block: BLOCK, script: SCRIPT }
+export const FONTS = { block: BLOCK, script: SCRIPT, plate: "\"Plate US\", Roboto, sans-serif" }
 
 function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath()
@@ -158,7 +158,7 @@ export function drawPlate(canvas, text, state, { mode = "color", scale = 4, year
     ctx.restore()
 
     // the plate itself
-    ctx.font = `600 ${l.size}px ${BLOCK}`
+    ctx.font = `${l.size}px "Plate US"`  // the usual us die shapes, until a state has its own design
     ctx.fillStyle = bump ? "#ffffff" : l.style.text
     const s = fitText(ctx, l.text, 262)
     ctx.save()

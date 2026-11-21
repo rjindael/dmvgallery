@@ -46,7 +46,7 @@
                 letter-spacing="1.5" textLength={l.header.length > 12 ? 160 : null} lengthAdjust="spacingAndGlyphs">{l.header.toUpperCase()}</text>
         {/if}
 
-        <text x={W / 2} y="112" text-anchor="middle" fill={s.text} font-family={FONTS.block} font-weight="600" font-size={l.size}
+        <text x={W / 2} y="112" text-anchor="middle" fill={s.text} font-family={FONTS.plate} font-size={l.size}
             textLength={l.squeeze} lengthAdjust="spacingAndGlyphs" filter="url(#emboss-{id})">{l.text}</text>
 
         {#if l.caption}
