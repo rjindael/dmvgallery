@@ -99,3 +99,22 @@ def test_or_where_cannot_escape_fixed_conditions():
     q = Query("posts").fixed_where("user_id", 1).where("a", 1).or_where("b", 2)
     sql, params = q.to_sql()
     assert '"user_id" = %s AND ("a" = %s OR "b" = %s)' in sql and params == [1, 1, 2]
+
+
+def test_cache_hands_out_copies():
+    from srv import cache
+    v = cache.put("copytest", {"a": [1]}, 60)
+    v["a"].append(2)
+    got = cache.get("copytest")
+    got["a"].append(3)
+    assert cache.get("copytest") == {"a": [1]}
+
+
+def test_alias_any_case_and_guards():
+    import pytest
+    from srv.db.query import _col
+    assert _col("name As n") == '"name" AS "n"'
+    with pytest.raises(ValueError):
+        Query("t").where("a", 1).limit(1).update({"a": 2})
+    with pytest.raises(ValueError):
+        Query("t")._insert_sql([{"a": 1}, {"b": 2}])
