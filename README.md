@@ -1,72 +1,68 @@
 # DMV Gallery
 
-Every rejected vanity plate in America we could get our hands on 🚗
+American personalized license plate application viewer
 
-The big brother of [ca-dmv-bot](https://github.com/rjindael/ca-dmv-bot). Instead of posting California's rejected plate applications one at a time, DMV Gallery scrapes every public records release we know of, from every state that's handed one over, into one searchable site:
+The successor to [ca-dmv-bot](https://github.com/rjindael/ca-dmv-bot), scraping every public records release into a searchable site:
 
-- **Browse & search** ~385k plates from 48 states plus DC, filtered by state, status, year, or what the applicant claimed it meant
-- **Plate pages** with a 3D plate you can spin around, the applicant's explanation and the reviewer's notes (where the state kept them), lookalikes and the same plate in other states
-- **You're the DMV**: read the application, approve or deny it, then find out what California actually did and how everyone else voted
-- **Would my plate get rejected?** Checks your idea against every denied/banned list on file, including 0-for-O style lookalikes and banned words hiding inside it. Renders it in 3D in any state's style, and you can download the picture.
-- **The Wall**: walk down an endless 3D hallway of plates
-- **Stats**: per state, per year, what reviewers flag most, what gets rejected coast to coast
-- **Public JSON API** at `/api`
+- Browse & search ~385k plates from 48 states plus DC, filtered by state, status, year, or what the applicant claimed it meant
+- Plate pages with a 3D plate you can spin around, the applicant's explanation and the reviewer's notes (where the state kept them), lookalikes and the same plate in other states
+- Public JSON API at `/api`
 
-Built on [Circus](https://github.com/rjindael/circus), with Postgres doing all the heavy lifting (search, trigram lookalikes, job queue, cache).
+Built on [Circus](https://github.com/rjindael/circus), a new web framework (by me!) used for rapid prototyping websites like these 🎪
 
 ## Data
 
-| State | Years | Plates |
-| --- | --- | ---: |
-| Alabama (individual cases) | 2020–2022 | 2 |
-| Alaska | 2016–2017 | 505 |
-| Arizona | 2014–2022 | 61,713 |
-| Arkansas | 2012 | 9,464 |
+| State                                        | Years     | Plates |
+| -------------------------------------------- | --------- | -----: |
+| Alabama (individual cases)                   | 2020–2022 |      2 |
+| Alaska                                       | 2016–2017 |    505 |
+| Arizona                                      | 2014–2022 | 61,713 |
+| Arkansas                                     | 2012      |  9,464 |
 | California (with applicant & reviewer notes) | 2013–2017 | 40,636 |
-| Colorado | 2012–2023 | 30,191 |
-| Connecticut | 2021 | 77 |
-| Delaware (individual cases) | 2021 | 1 |
-| District of Columbia | 2012–2025 | 24,100 |
-| Florida | 2018–2022 | 1,389 |
-| Georgia | 2012 | 9,662 |
-| Hawaii (individual cases) | 2006–2021 | 2 |
-| Idaho | 2025 | 52 |
-| Illinois | 2024 | 335 |
-| Indiana | 2022 | 722 |
-| Iowa | 2012 | 2,062 |
-| Kansas | 2012 | 1,112 |
-| Kentucky | 2024 | 225 |
-| Louisiana |  | 2,209 |
-| Maine | 2012 | 6,208 |
-| Maryland | 2014–2025 | 8,221 |
-| Massachusetts | 2013–2022 | 35,667 |
-| Michigan | 2022–2025 | 46,527 |
-| Minnesota | 2016 | 39 |
-| Missouri | 2022–2023 | 963 |
-| Montana | 2014 | 4,139 |
-| Nebraska | 2023 | 7,931 |
-| Nevada | 2025 | 980 |
-| New Hampshire | 2024 | 342 |
-| New Jersey | 2013 | 2,127 |
-| New Mexico (individual cases) | 2012–2016 | 3 |
-| New York | 2010–2022 | 12,059 |
-| North Carolina | 2022 | 9,413 |
-| North Dakota (individual cases) | 2010–2012 | 7 |
-| Ohio | 2010–2024 | 3,721 |
-| Oklahoma | 2013 | 997 |
-| Oregon | 2013–2025 | 454 |
-| Pennsylvania | 2025 | 3,778 |
-| Rhode Island | 2020 | 28 |
-| South Carolina (individual cases) | 2018 | 8 |
-| South Dakota | 2023 | 46 |
-| Tennessee | 2025 | 20 |
-| Texas | 2012–2025 | 17,211 |
-| Utah | 2012 | 736 |
-| Vermont | 2012 | 22,102 |
-| Virginia | 2022 | 5,615 |
-| Washington | 2013–2025 | 112 |
-| Wisconsin | 2013–2022 | 10,721 |
-| Wyoming (individual cases) | 2019 | 12 |
+| Colorado                                     | 2012–2023 | 30,191 |
+| Connecticut                                  | 2021      |     77 |
+| Delaware (individual cases)                  | 2021      |      1 |
+| District of Columbia                         | 2012–2025 | 24,100 |
+| Florida                                      | 2018–2022 |  1,389 |
+| Georgia                                      | 2012      |  9,662 |
+| Hawaii (individual cases)                    | 2006–2021 |      2 |
+| Idaho                                        | 2025      |     52 |
+| Illinois                                     | 2024      |    335 |
+| Indiana                                      | 2022      |    722 |
+| Iowa                                         | 2012      |  2,062 |
+| Kansas                                       | 2012      |  1,112 |
+| Kentucky                                     | 2024      |    225 |
+| Louisiana                                    |           |  2,209 |
+| Maine                                        | 2012      |  6,208 |
+| Maryland                                     | 2014–2025 |  8,221 |
+| Massachusetts                                | 2013–2022 | 35,667 |
+| Michigan                                     | 2022–2025 | 46,527 |
+| Minnesota                                    | 2016      |     39 |
+| Missouri                                     | 2022–2023 |    963 |
+| Montana                                      | 2014      |  4,139 |
+| Nebraska                                     | 2023      |  7,931 |
+| Nevada                                       | 2025      |    980 |
+| New Hampshire                                | 2024      |    342 |
+| New Jersey                                   | 2013      |  2,127 |
+| New Mexico (individual cases)                | 2012–2016 |      3 |
+| New York                                     | 2010–2022 | 12,059 |
+| North Carolina                               | 2022      |  9,413 |
+| North Dakota (individual cases)              | 2010–2012 |      7 |
+| Ohio                                         | 2010–2024 |  3,721 |
+| Oklahoma                                     | 2013      |    997 |
+| Oregon                                       | 2013–2025 |    454 |
+| Pennsylvania                                 | 2025      |  3,778 |
+| Rhode Island                                 | 2020      |     28 |
+| South Carolina (individual cases)            | 2018      |      8 |
+| South Dakota                                 | 2023      |     46 |
+| Tennessee                                    | 2025      |     20 |
+| Texas                                        | 2012–2025 | 17,211 |
+| Utah                                         | 2012      |    736 |
+| Vermont                                      | 2012      | 22,102 |
+| Virginia                                     | 2022      |  5,615 |
+| Washington                                   | 2013–2025 |    112 |
+| Wisconsin                                    | 2013–2022 | 10,721 |
+| Wyoming (individual cases)                   | 2019      |     12 |
 
 Most of it was pried loose by journalists, local newsrooms and [MuckRock](https://www.muckrock.com) users. Still missing: Mississippi and West Virginia, where nothing has ever been released or reported. Alabama, Delaware, Hawaii, New Mexico, South Carolina and Wyoming keep no list or won't release one, so those states only have individual cases from court records and news coverage, each checked against its source on every scrape. Minnesota, Tennessee, Idaho, South Dakota and Rhode Island only have partial lists. Drafted records requests for the gaps are in [`docs/records-requests`](docs/records-requests). Every source, with links to the original files, is listed on `/sources` and defined in [`app/scrapers/catalog.py`](app/scrapers/catalog.py).
 
@@ -121,12 +117,12 @@ bun run dev & python circus.py serve
 
 ### Commands
 
-| | |
-| --- | --- |
-| `plates:sources` | list known sources |
-| `plates:scrape [slugs…] [--force] [--queue]` | download & import (all by default) |
-| `plates:stats` | quick totals |
-| `queue:work --queue scrape,default --schedule` | run the worker + weekly re-scrape |
+|                                                |                                    |
+| ---------------------------------------------- | ---------------------------------- |
+| `plates:sources`                               | list known sources                 |
+| `plates:scrape [slugs…] [--force] [--queue]`   | download & import (all by default) |
+| `plates:stats`                                 | quick totals                       |
+| `queue:work --queue scrape,default --schedule` | run the worker + weekly re-scrape  |
 
 Plus everything Circus ships with (`migrate`, `routes`, `shell`, ...).
 
@@ -139,7 +135,7 @@ python circus.py test
 
 ## API
 
-All `GET`, all JSON, CORS open. Be nice.
+All `GET`, all JSON, CORS open.
 
 - `/api/plates?q=&state=&status=&year=&story=1&sort=&page=&per_page=`
 - `/api/plates/random?n=24&story=1`
