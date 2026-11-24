@@ -23,10 +23,9 @@
             <li>/api/stats</li>
         </ul>
 
-        <h2 class="h2">Send us records</h2>
+        <h2 class="h2">Help</h2>
         <p>
-            If you've gotten a public records response that isn't here yet, open an issue on
-            <a href="https://github.com/rjindael/dmvgallery" class="link">GitHub</a> and attach the files.
+            If you'd like to help out, feel free to check our <a href="https://github.com/rjindael/dmvgallery" class="link">GitHub</a> to find public records requests templates, and open issues or pull requests to contribute new features, bug fixes, or other improvements. Thank you for your support!
         </p>
 
         <p class="border-t border-line pt-4 text-sm text-muted">
