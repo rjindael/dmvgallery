@@ -64,7 +64,7 @@ Built on [Circus](https://github.com/rjindael/circus), a new web framework (by m
 | Wisconsin                                    | 2013–2022 | 10,721 |
 | Wyoming (individual cases)                   | 2019      |     12 |
 
-Most of it was pried loose by journalists, local newsrooms and [MuckRock](https://www.muckrock.com) users. Still missing: Mississippi and West Virginia, where nothing has ever been released or reported. Alabama, Delaware, Hawaii, New Mexico, South Carolina and Wyoming keep no list or won't release one, so those states only have individual cases from court records and news coverage, each checked against its source on every scrape. Minnesota, Tennessee, Idaho, South Dakota and Rhode Island only have partial lists. Drafted records requests for the gaps are in [`docs/records-requests`](docs/records-requests). Every source, with links to the original files, is listed on `/sources` and defined in [`app/scrapers/catalog.py`](app/scrapers/catalog.py).
+Most of this data was acquired through [MuckRock](https://www.muckrock.com) or from journalists in local newsrooms. All data is available in more detail at [DATA.md](DATA.md).
 
 ### Adding a source
 
