@@ -27,8 +27,8 @@ router.get("/favorites", (PlateController, "favorites"), name="favorites", middl
 router.get("/states", (StateController, "index"), name="states.index")
 router.get("/states/{slug:slug}", (StateController, "show"), name="states.show")
 
-router.get("/play", (GameController, "show"), name="play")
-router.post("/play/{plate:int}", (GameController, "guess"), name="play.guess", middleware=["throttle:120,1"])
+router.get("/play", (GameController, "show"), name="play", middleware=["throttle:120,1"])
+router.post("/play/{plate:int}", (GameController, "guess"), name="play.guess", middleware=["throttle:40,1"])
 
 router.get("/check", (CheckController, "index"), name="check", middleware=["throttle:60,1"])
 

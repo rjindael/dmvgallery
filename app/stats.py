@@ -122,7 +122,7 @@ def leaderboard(limit=10):
     return cache.remember("stats:leaderboard", 60, lambda: select(
         "SELECT u.name, count(*) AS calls, sum(g.correct::int) AS correct, "
         "round(avg(g.correct::int) * 100) AS accuracy "
-        "FROM guesses g JOIN users u ON u.id = g.user_id "
+        "FROM guesses g JOIN users u ON u.id = g.user_id WHERE g.counted "
         "GROUP BY u.id HAVING count(*) >= 10 ORDER BY correct DESC, accuracy DESC, u.id LIMIT %s",
         [limit],
     ))
@@ -131,5 +131,5 @@ def leaderboard(limit=10):
 def players():
     return cache.remember("stats:players", 300, lambda: select(
         "SELECT count(*) AS guesses, count(DISTINCT session_id) AS players, "
-        "round(avg(correct::int) * 100, 1) AS accuracy FROM guesses"
+        "round(avg(correct::int) * 100, 1) AS accuracy FROM guesses WHERE counted"
     )[0])

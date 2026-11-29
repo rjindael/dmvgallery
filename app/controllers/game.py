@@ -1,9 +1,12 @@
+import time
+
 from app import stats
 from app.models.guess import Guess
 from app.models.plate import Plate
 from srv.config import config
 from srv.db import execute, select_one, transaction
 from srv.http.errors import abort
+from srv.http.middleware import ip_bucket, throttle_key
 from srv.http.response import redirect
 from srv.view import render
 
@@ -11,6 +14,13 @@ from srv.view import render
 HIDDEN_UNTIL_GUESSED = (
     "status", "reviewer_comments", "reason", "reason_code", "guesses_count", "guesses_denied", "extra",
 )
+
+
+# a person reads the meaning before deciding; anything faster still plays but isn't counted
+MIN_THINK = 1.0
+# most calls one player (account, or address when signed out) gets per hour and per day
+PER_HOUR = 400
+PER_DAY = 1500
 
 
 def score(session):
@@ -56,6 +66,8 @@ class GameController:
         plate = q.in_random_order().first()
         if plate is None:
             return render("Play", {"mode": "done", "score": score(request.session), "leaders": lambda: stats.leaderboard()}, title="Review Game")
+        # only the plate dealt here can be voted on, so a script can't sweep every id in the table
+        request.session["deal"] = {"plate": plate.id, "at": time.time()}
         shown = {k: v for k, v in plate.to_dict().items() if k not in HIDDEN_UNTIL_GUESSED}
         return render("Play", {
             "mode": "guess",
@@ -69,6 +81,16 @@ class GameController:
         if plate.status not in ("approved", "denied") or not plate.customer_meaning:
             abort(422, "That plate isn't part of the game")
         data = request.validate({"denied": "required|bool"})
+        deal = request.session.get("deal") or {}
+        if deal.get("plate") != plate.id:
+            # stale tab, back button, or a script posting ids it was never shown: deal a fresh one
+            return redirect("/play", 303)
+        who = f"user:{request.user.id}" if request.user else ip_bucket(request.ip)
+        throttle_key(f"play:hour|{who}", PER_HOUR, 60)
+        throttle_key(f"play:day|{who}", PER_DAY, 60 * 24)
+        request.session["deal"] = None
+        ip = ip_bucket(request.ip)
+        human_pace = time.time() - float(deal.get("at") or 0) >= MIN_THINK
         correct = data["denied"] == (plate.status == "denied")
         with transaction():
             if request.user and select_one(
@@ -76,15 +98,20 @@ class GameController:
             ):
                 # already voted on this one from another session
                 return redirect(f"/play?reveal={plate.id}", 303)
-            row = select_one(
-                "INSERT INTO guesses (plate_id, user_id, session_id, denied, correct) VALUES (%s, %s, %s, %s, %s) "
-                "ON CONFLICT (plate_id, session_id) DO NOTHING RETURNING id",
-                [plate.id, request.user.id if request.user else None, request.session.id, data["denied"], correct],
-            )
-            # crowd numbers only count sessions that already existed: dropping the cookie and voting again
-            # would otherwise make a brand new "player" every time
+            # crowd numbers only count sessions that already existed (dropping the cookie would otherwise
+            # make a brand new "player" every time), at a human pace, and once per plate per address
             returning = request.cookies.get(config("session.cookie", "circus_session")) == request.session.id
-            if row and (returning or request.user):
+            fresh_ip = not select_one(
+                "SELECT 1 AS x FROM guesses WHERE plate_id = %s AND ip = %s AND crowd", [plate.id, ip]
+            )
+            crowd = human_pace and (returning or bool(request.user)) and fresh_ip
+            row = select_one(
+                "INSERT INTO guesses (plate_id, user_id, session_id, denied, correct, ip, counted, crowd) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (plate_id, session_id) DO NOTHING RETURNING id",
+                [plate.id, request.user.id if request.user else None, request.session.id, data["denied"], correct,
+                 ip, human_pace, crowd],
+            )
+            if row and crowd:
                 execute(
                     "UPDATE plates SET guesses_count = guesses_count + 1, guesses_denied = guesses_denied + %s "
                     "WHERE id = %s",

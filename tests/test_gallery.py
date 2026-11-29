@@ -7,6 +7,7 @@ from app.scrapers.catalog import CATALOG, _ca_rows, _tx_pdf, one_column
 from app.scrapers.ingest import clean, seed_states, sync
 from app.scrapers.readers import as_date, read_csv
 from srv.db import scalar, table
+from app.controllers import game
 
 
 @pytest.fixture(autouse=True)
@@ -126,7 +127,8 @@ def test_check(client):
     assert client.get("/api/check").status == 422
 
 
-def test_game(client):
+def test_game(client, monkeypatch):
+    monkeypatch.setattr(game, "MIN_THINK", 0)
     add(rows=[{"text": "GOTMUUD", "status": "approved", "customer_meaning": "CEMENT MASON", "reviewer_comments": "DRUGS?"}])
     r = client.get("/play", circus=True).json()
     assert r["props"]["mode"] == "guess"
@@ -142,6 +144,7 @@ def test_game(client):
     assert reveal["score"] == {"played": 1, "correct": 0, "streak": 0, "best": 0}
 
     # a second vote on the same plate doesn't count twice
+    client.get("/play")
     client.post(f"/play/{pid}", {"denied": "false"})
     assert scalar("SELECT guesses_count FROM plates WHERE id = %s", [pid]) == 1
     assert client.get("/play", circus=True).json()["props"]["mode"] == "done"
@@ -233,6 +236,31 @@ def test_status_change_updates_in_place():
 def test_checker_ignores_unknown_status(client):
     add(rows=[{"text": "SEEABOVE", "status": "unknown"}])
     assert client.get("/api/check?q=SEEABOVE").json()["rejected_in"] == []
+
+
+def test_game_only_takes_the_dealt_plate(client, monkeypatch):
+    monkeypatch.setattr(game, "MIN_THINK", 0)
+    add(rows=[{"text": f"P{i}", "status": "denied", "customer_meaning": "X"} for i in range(3)])
+    dealt = client.get("/play", circus=True).json()["props"]["plate"]["id"]
+    other = scalar("SELECT id FROM plates WHERE id <> %s LIMIT 1", [dealt])
+    r = client.post(f"/play/{other}", {"denied": "true"})
+    assert r.location == "/play" and scalar("SELECT count(*) FROM guesses") == 0
+    # replaying the same post without being dealt again doesn't vote twice from a new session either
+    client.post(f"/play/{dealt}", {"denied": "true"})
+    assert scalar("SELECT count(*) FROM guesses") == 1
+    client.cookies.clear()
+    client.get("/play")
+    client.post(f"/play/{dealt}", {"denied": "true"})
+    assert scalar("SELECT guesses_count FROM plates WHERE id = %s", [dealt]) <= 1
+
+
+def test_game_too_fast_isnt_counted(client, monkeypatch):
+    monkeypatch.setattr(game, "MIN_THINK", 60)
+    add(rows=[{"text": "GOTMUUD", "status": "approved", "customer_meaning": "MASON"}])
+    pid = client.get("/play", circus=True).json()["props"]["plate"]["id"]
+    client.post(f"/play/{pid}", {"denied": "true"})
+    assert scalar("SELECT counted FROM guesses") is False
+    assert scalar("SELECT guesses_count FROM plates WHERE id = %s", [pid]) == 0
 
 
 def test_game_hides_crowd_before_guessing(client):
