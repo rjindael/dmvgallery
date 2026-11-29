@@ -16,7 +16,10 @@ class HomeController:
             "stories": lambda: cards(random_plates(6, stories=True)),
             "patterns": lambda: stats.patterns()[:12],
         }, head={
-            "description": "A searchable archive of personalized license plate applications and restricted configurations released by state motor vehicle agencies.",
+            # what discord, slack etc. show for a link to the site
+            "title": "DMV Gallery",
+            "description": "American personalized license plate application viewer",
+            "url": request.full_url,
         })
 
     def stats(self, request):
