@@ -192,7 +192,7 @@ def _hit(key, limit, seconds):
     return _window.hit(key, limit, seconds)
 
 
-def _bucket(ip):
+def ip_bucket(ip):
     """IPv6 users get a whole /64 each, so count the /64 rather than one address in it."""
     try:
         addr = ipaddress.ip_address(ip or "")
@@ -210,6 +210,30 @@ def throttle_key(key, limit, minutes=1):
         raise HttpError(429, headers={"Retry-After": str(reset)})
 
 
+def throttle_check(key, limit, minutes=1):
+    """Raise 429 if key is already over its limit, without counting this request.
+    Pair it with throttle_key on failure, so only failures use up the allowance."""
+    seconds = float(minutes) * 60
+    if config("app.throttle_store", "memory") == "database":
+        try:
+            from srv.db import connection as db
+            row = db.select_one(
+                "SELECT hits, extract(epoch FROM (window_start + make_interval(secs => %s) - now()))::int AS reset "
+                "FROM rate_limits WHERE key = %s AND window_start > now() - make_interval(secs => %s)",
+                [seconds, key, seconds],
+            )
+            if row and row["hits"] >= int(limit):
+                raise HttpError(429, headers={"Retry-After": str(max(0, row["reset"]))})
+            return
+        except HttpError:
+            raise
+        except Exception:
+            pass
+    start, count = _window.hits.get(key, (0, 0))
+    if time.time() - start < seconds and count >= int(limit):
+        raise HttpError(429, headers={"Retry-After": str(int(start + seconds - time.time()))})
+
+
 def reset_throttle():
     """Forget every counter (tests, mostly)."""
     _window.hits.clear()
@@ -224,7 +248,7 @@ def throttle(limit=60, minutes=1):
     limit, minutes = int(limit), float(minutes)
 
     def mw(request, next):
-        key = f"{request.route.path if request.route else request.path}|{request.user.key if request.user else _bucket(request.ip)}"
+        key = f"{request.route.path if request.route else request.path}|{request.user.key if request.user else ip_bucket(request.ip)}"
         ok, remaining, reset = _hit(key, limit, minutes * 60)
         if not ok:
             raise HttpError(429, headers={"Retry-After": str(reset)})

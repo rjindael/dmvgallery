@@ -48,10 +48,11 @@ class TestResponse:
 class TestClient:
     __test__ = False
 
-    def __init__(self, app):
+    def __init__(self, app, ip="127.0.0.1"):
         self.app = app
         self.cookies = {}
         self.csrf = None
+        self.ip = ip
 
     def request(self, method, path, data=None, json_body=None, headers=None, circus=False, follow=False):
         parts = urlsplit(path)
@@ -62,7 +63,7 @@ class TestClient:
             "QUERY_STRING": parts.query,
             "SERVER_NAME": "testserver",
             "SERVER_PORT": "80",
-            "REMOTE_ADDR": "127.0.0.1",
+            "REMOTE_ADDR": self.ip,
             "HTTP_HOST": "testserver",
             "wsgi.url_scheme": "http",
             "wsgi.errors": io.StringIO(),

@@ -248,3 +248,30 @@ def test_big_or_negative_bodies_are_refused(app):
 def test_trailing_slash_redirect_keeps_the_query(client):
     r = client.get("/login/?next=1")
     assert r.status == 308 and r.headers["location"] == "/login?next=1"
+
+
+def test_shell_placeholders_in_text_stay_literal(client):
+    from srv.view import render
+    from srv.http.request import Request
+    from srv.view import current_request
+    req = Request({"REQUEST_METHOD": "GET", "PATH_INFO": "/"})
+    tok = current_request.set(req)
+    try:
+        body = render("Welcome", {}, head={"description": "MEANS {assets} AND {page}"}).body.decode()
+    finally:
+        current_request.reset(tok)
+    assert "MEANS {assets} AND {page}" in body
+
+
+def test_failed_logins_lock_the_attacker_not_the_owner(client):
+    from app.models.user import User
+    User.create(name="Own", email="own@example.com", password="hunter2hunter2")
+    client.get("/login")
+    for _ in range(11):
+        client.post("/login", {"email": "own@example.com", "password": "nope"}, headers={"Referer": "/login"})
+    assert client.post("/login", {"email": "own@example.com", "password": "nope"}).status == 429
+    # the owner, from somewhere else, still gets in
+    from srv.testing import TestClient
+    owner = TestClient(client.app, ip="198.51.100.7")
+    owner.get("/login")
+    assert owner.post("/login", {"email": "own@example.com", "password": "hunter2hunter2"}).status == 303
