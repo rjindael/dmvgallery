@@ -30,7 +30,7 @@ router.get("/states/{slug:slug}", (StateController, "show"), name="states.show")
 router.get("/play", (GameController, "show"), name="play")
 router.post("/play/{plate:int}", (GameController, "guess"), name="play.guess", middleware=["throttle:120,1"])
 
-router.get("/check", (CheckController, "index"), name="check")
+router.get("/check", (CheckController, "index"), name="check", middleware=["throttle:60,1"])
 
 with router.group(without=["session", "user", "csrf"]):
     router.get("/robots.txt", robots)

@@ -3,6 +3,8 @@ from srv.db import BelongsTo, HasMany, Model
 
 class Source(Model):
     guarded = ("id",)
+    # internal bookkeeping, not for the browser
+    hidden = ["last_error", "checksum"]
 
     state = BelongsTo("State", foreign_key="state_code", owner_key="code")
     plates = HasMany("Plate")

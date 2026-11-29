@@ -1,6 +1,7 @@
 from app import stats
 from app.models.guess import Guess
 from app.models.plate import Plate
+from srv.config import config
 from srv.db import execute, select_one, transaction
 from srv.http.errors import abort
 from srv.http.response import redirect
@@ -27,6 +28,9 @@ def playable():
 
 class GameController:
     def show(self, request):
+        # start the player's session here, so their votes count from the first one
+        if "game" not in request.session.data:
+            request.session["game"] = score(request.session)
         sid = request.session.id
         reveal = request.int("reveal", 0)
         if reveal:
@@ -77,7 +81,10 @@ class GameController:
                 "ON CONFLICT (plate_id, session_id) DO NOTHING RETURNING id",
                 [plate.id, request.user.id if request.user else None, request.session.id, data["denied"], correct],
             )
-            if row:
+            # crowd numbers only count sessions that already existed: dropping the cookie and voting again
+            # would otherwise make a brand new "player" every time
+            returning = request.cookies.get(config("session.cookie", "circus_session")) == request.session.id
+            if row and (returning or request.user):
                 execute(
                     "UPDATE plates SET guesses_count = guesses_count + 1, guesses_denied = guesses_denied + %s "
                     "WHERE id = %s",
