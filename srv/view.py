@@ -12,6 +12,7 @@ import contextvars
 import hashlib
 import html
 import json
+import re
 import time
 from functools import lru_cache
 
@@ -241,13 +242,14 @@ def render(component, props=None, status=200, head=None, title=None):
 
     app_name = config("app.name", "Circus")
     full_title = f"{head['title']} · {app_name}" if head.get("title") and head["title"] != app_name else app_name
-    body = (
-        _shell()
-        .replace("{title}", html.escape(full_title))
-        .replace("{head}", _head_html(head))
-        .replace("{assets}", assets())
-        .replace("{page}", html.escape(dumps(page), quote=True))
-    )
+    # one pass over the template only: a {page} or {assets} inside a record's text stays literal
+    parts = {
+        "title": html.escape(full_title),
+        "head": _head_html(head),
+        "assets": assets(),
+        "page": html.escape(dumps(page), quote=True),
+    }
+    body = re.sub(r"\{(title|head|assets|page)\}", lambda m: parts[m.group(1)], _shell())
     r = Response(body, status)
     r.headers["Vary"] = "X-Circus"
     return r

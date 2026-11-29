@@ -6,7 +6,7 @@ from srv import auth
 from srv.config import config
 from srv.db.connection import transaction
 from srv.http.errors import ValidationError, abort
-from srv.http.middleware import throttle_key
+from srv.http.middleware import ip_bucket, throttle_check, throttle_key
 from srv.security import hash_password
 from srv.http.response import redirect
 from srv.view import render
@@ -23,9 +23,15 @@ class AuthController:
 
     def login(self, request):
         data = request.validate({"email": "required|email|max:254", "password": "required|string|max:200"})
-        # per account as well as per ip, so guesses spread over many addresses still get slowed down
-        throttle_key(f"login|{data['email'].lower()}", 10)
+        # failures only, per account+address and per account: someone hammering your email can't lock
+        # you out from your own address, but guesses spread over many addresses still slow down
+        email = data["email"].lower()
+        keys = [(f"login|{email}|{ip_bucket(request.ip)}", 10), (f"login|{email}", 50)]
+        for key, limit in keys:
+            throttle_check(key, limit, 15)
         if auth.attempt(request, data["email"], data["password"]) is None:
+            for key, limit in keys:
+                throttle_key(key, limit, 15)
             raise ValidationError({"email": ["Those credentials don't match our records."]})
         return redirect(auth.intended(request), 303)
 
