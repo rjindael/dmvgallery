@@ -147,7 +147,7 @@ All `GET`, all JSON, CORS open.
 
 DMV Gallery is licensed under the [GNU Affero General Public License v3.0](https://github.com/rjindael/dmvgallery/blob/trunk/LICENSE.md). A copy of it has been included with DMV Gallery.
 
-DMV Gallery uses the California license plate font and template from [ca-dmv-bot](https://github.com/rjindael/ca-dmv-bot), a project licensed under the MIT license. The font was made by Ethel ([@staralga](https://github.com/staralga)).
+DMV Gallery uses the California license plate font and template from [ca-dmv-bot](https://github.com/rjindael/ca-dmv-bot), a project licensed under the MIT license.
 
 DMV Gallery uses the [License Plate](https://www.fontspace.com/license-plate-font-f3359) font by Dave Hansen, distributed as freeware, and the [Barlow Condensed](https://github.com/jpt/barlow), [Roboto](https://github.com/googlefonts/roboto-3-classic) and [IBM Plex Mono](https://github.com/IBM/plex) fonts, projects licensed under the SIL Open Font License (OFL).
 
