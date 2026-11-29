@@ -51,7 +51,7 @@
                     <rect x="1" y="1" width="38" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6" />
                     <text x="20" y="14.2" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" font-family="Roboto, Arial">DMV</text>
                 </svg>
-                <span class="text-2xl font-light tracking-[.01em]">DMV Gallery</span>
+                <span class="text-2xl font-light tracking-[.01em]">Gallery</span>
             </Link>
             <form onsubmit={search} class="ml-auto hidden md:flex" role="search">
                 <input bind:value={q} type="search" placeholder="Search plate" aria-label="Search plate"
