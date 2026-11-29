@@ -11,6 +11,8 @@
 //   finish  how the face catches light: paint (enamel on steel), sheeting
 //           (reflective film, a little glitter) or flat (printed, no emboss)
 //   from/to years the design was issued (to: null = still current)
+//   raised  boxes [x0, y0, x1, y1] (fractions) where the ink-coloured art is stamped up too, like
+//           a die-struck slogan. painted plates have all of it stamped, so they don't need this
 
 import { plateEra } from "./era.svelte.js"
 
@@ -73,8 +75,8 @@ export const STYLES = {
         era("DC", "2018", "dc.gov", 2018, null, { ink: "#3b4fd6", cy: 0.505, cap: 0.45, width: 0.88, edge: "#dcdcdc", font: "Plate Flat", finish: "flat" }),
     ],
     FL: [
-        era("FL", "1997", "Orange", 1997, 2002, { ink: "#1f6b3a", cy: 0.52, cap: 0.49, width: 0.87, edge: "#d9d3d1" }),
-        era("FL", "2003", "Orange Blossom", 2003, 2024, { ink: "#1f6b3a", cy: 0.525, cap: 0.47, cx: 0.505, width: 0.875, edge: "#d8d8da" }),
+        era("FL", "1997", "Orange", 1997, 2002, { raised: [[0.17, 0.76, 0.83, 0.95]], ink: "#1f6b3a", cy: 0.52, cap: 0.49, width: 0.87, edge: "#d9d3d1" }),
+        era("FL", "2003", "Orange Blossom", 2003, 2024, { raised: [[0.17, 0.76, 0.83, 0.95]], ink: "#1f6b3a", cy: 0.525, cap: 0.47, cx: 0.505, width: 0.875, edge: "#d8d8da" }),
         era("FL", "2025", "America 250", 2025, null, { ink: "#1d2d6b", cy: 0.523, cap: 0.463, cx: 0.497, width: 0.89, edge: "#dccbb3" }),
     ],
     GA: [

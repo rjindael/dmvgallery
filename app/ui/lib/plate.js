@@ -101,7 +101,8 @@ function fitText(ctx, text, maxWidth) {
 
 /**
  * Paint a plate on a canvas. mode "color" is the visible face, mode "bump"
- * is a height map (white = raised) for the 3d material.
+ * is a height map (white = raised) for the 3d material, and "face" is the
+ * visible face without drawn-on die shading, for 3d with real relief.
  */
 export function drawPlate(canvas, text, state, { mode = "color", scale = 4, year = null, era = null } = {}) {
     const ctx = canvas.getContext("2d")
@@ -164,7 +165,7 @@ export function drawPlate(canvas, text, state, { mode = "color", scale = 4, year
     ctx.save()
     ctx.translate(W / 2, 112)
     ctx.scale(s, 1)
-    if (!bump) {
+    if (mode === "color") {
         ctx.shadowColor = "rgba(0,0,0,.25)"
         ctx.shadowOffsetY = 1.5
         ctx.shadowBlur = 1
@@ -211,11 +212,13 @@ function drawReal(ctx, canvas, text, era, mode) {
         ctx.fillStyle = "#ffffff"
         ctx.fillText(l.text, 0, 0)
     } else {
-        // stamped dies: a lit top edge and a shadow under, like the metal catches light
-        ctx.fillStyle = "rgba(255,255,255,.7)"
-        ctx.fillText(l.text, -0.5, -0.6)
-        ctx.fillStyle = "rgba(0,0,0,.35)"
-        ctx.fillText(l.text, 0.7, 1.1)
+        if (mode === "color" && era.finish !== "flat") {
+            // stamped dies: a lit top edge and a shadow under, like the metal catches light
+            ctx.fillStyle = "rgba(255,255,255,.7)"
+            ctx.fillText(l.text, -0.5, -0.6)
+            ctx.fillStyle = "rgba(0,0,0,.35)"
+            ctx.fillText(l.text, 0.7, 1.1)
+        }
         ctx.fillStyle = era.ink
         ctx.fillText(l.text, 0, 0)
     }
@@ -225,7 +228,7 @@ function drawReal(ctx, canvas, text, era, mode) {
 
 const images = new Map()
 
-function image(src) {
+export function image(src) {
     let img = images.get(src)
     if (!img) {
         img = new Image()
