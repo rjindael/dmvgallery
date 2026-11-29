@@ -109,6 +109,81 @@ const FINISHES = {
 }
 
 /** A plate group: aluminium body + printed, embossed face. */
+// ---------- full relief: stamped characters and the lip, as real geometry ----------
+
+const RELIEF = { chars: 0.016, lip: 0.011 }  // world units; a plate is 12" = 3 units, so ~1/16" and ~3/64"
+let reliefGeometry = null
+let cutout = null
+
+function relief() {
+    // a finely divided face so the height map has something to move
+    if (!reliefGeometry) {
+        reliefGeometry = new THREE.PlaneGeometry(PW, PH, 720, 360)
+        reliefGeometry.translate(0, 0, 0.0008)
+    }
+    return reliefGeometry
+}
+
+function plateCutout() {
+    // the plate's outline with the bolt slots punched out, as an alpha map for the face
+    if (cutout) return cutout
+    const c = document.createElement("canvas")
+    c.width = 1200
+    c.height = 600
+    const ctx = c.getContext("2d")
+    const k = c.width / PW
+    ctx.fillStyle = "#000"
+    ctx.fillRect(0, 0, c.width, c.height)
+    ctx.fillStyle = "#fff"
+    ctx.beginPath()
+    ctx.roundRect(0, 0, c.width, c.height, 0.55 * INCH * k)
+    ctx.fill()
+    ctx.fillStyle = "#000"
+    for (const x of [-3.5, 3.5]) for (const y of [-2.375, 2.375]) {
+        const w = 0.5 * INCH * k, h = 0.3125 * INCH * k
+        const cx = (x * INCH + PW / 2) * k, cy = (PH / 2 - y * INCH) * k
+        ctx.beginPath()
+        ctx.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2)
+        ctx.fill()
+    }
+    cutout = new THREE.CanvasTexture(c)
+    return cutout
+}
+
+function heightMap(text, state, opts, design, scale) {
+    // black = the flat face. the lip is a soft ridge a quarter inch in from the edge; stamped
+    // characters are raised with rounded shoulders. printed (flat) plates only get the lip
+    const c = drawPlate(document.createElement("canvas"), design?.finish === "flat" ? "" : text, state,
+        { scale, mode: "bump", year: opts.year, era: opts.era })
+    const ctx = c.getContext("2d")
+    const w = c.width, h = c.height, k = w / PW
+    const img = ctx.getImageData(0, 0, w, h)
+    // the bump drawing puts the face at grey and the characters at white; turn that into heights
+    for (let i = 0; i < img.data.length; i += 4) {
+        const v = img.data[i] > 200 ? 255 : 0
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.round(v * RELIEF.chars / (RELIEF.chars + 0.002))
+    }
+    ctx.putImageData(img, 0, 0)
+    // round the die shoulders
+    ctx.filter = `blur(${Math.max(1, w / 900)}px)`
+    ctx.drawImage(c, 0, 0)
+    ctx.filter = "none"
+    // the lip
+    ctx.globalCompositeOperation = "lighten"
+    ctx.strokeStyle = `rgb(${[1, 1, 1].map(() => Math.round(255 * RELIEF.lip / RELIEF.chars)).join(",")})`
+    ctx.lineWidth = 0.16 * INCH * k
+    ctx.filter = `blur(${0.05 * INCH * k}px)`
+    const inset = 0.32 * INCH * k
+    ctx.beginPath()
+    ctx.roundRect(inset, inset, w - 2 * inset, h - 2 * inset, 0.4 * INCH * k)
+    ctx.stroke()
+    ctx.filter = "none"
+    ctx.globalCompositeOperation = "source-over"
+    const t = new THREE.CanvasTexture(c)
+    t.anisotropy = opts.anisotropy ?? 4
+    return t
+}
+
 export function plateMesh(text, state, opts = {}) {
     const g = geometries()
     const { color, bump } = plateTextures(text, state, opts)
@@ -119,10 +194,16 @@ export function plateMesh(text, state, opts = {}) {
         roughness: 0.35,
     })
     const finish = FINISHES[design?.finish] ?? { roughness: 0.42, metalness: 0.25, clearcoat: 0, clearcoatRoughness: 0, bump: 0.9 }
+    // the single plate viewer gets real relief; the gallery wall keeps the light flat version
+    const full = opts.relief !== false && opts.bump !== false
+    const height = full ? heightMap(text, state, opts, design, Math.min(opts.scale ?? 4, 4)) : null
     const face = new THREE.MeshPhysicalMaterial({
         map: color,
-        bumpMap: bump,
-        bumpScale: bump ? finish.bump : 0,
+        bumpMap: full ? height : bump,
+        bumpScale: full ? 2.4 : bump ? finish.bump : 0,
+        displacementMap: height,
+        displacementScale: full ? RELIEF.chars : 0,
+        alphaMap: full ? plateCutout() : null,
         metalness: finish.metalness,
         roughness: finish.roughness,
         roughnessMap: finish.glitter ? glitter() : null,
@@ -133,11 +214,12 @@ export function plateMesh(text, state, opts = {}) {
     })
     const group = new THREE.Group()
     const bodyMesh = new THREE.Mesh(g.body, edge)
-    const faceMesh = new THREE.Mesh(g.face, face)
+    const faceMesh = new THREE.Mesh(full ? relief() : g.face, face)
     group.add(bodyMesh, faceMesh)
     group.userData.dispose = () => {
         color.dispose()
         bump?.dispose()
+        height?.dispose()
         edge.dispose()
         face.dispose()
     }
