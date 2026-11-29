@@ -38,7 +38,7 @@
 </script>
 
 <div class="page">
-    <h1 class="title">Personalized License Plate Records</h1>
+    <h1 class="title">Vanity License Plate Requests</h1>
     <p class="lede">
         {overview.plates.toLocaleString()} personalized license plates that {overview.states} states rejected, banned or flagged for review,
         collected from public records requests.
