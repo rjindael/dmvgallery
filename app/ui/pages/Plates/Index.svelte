@@ -9,12 +9,12 @@
 
     let f = $state(untrack(() => ({ ...filters })))
     // on phones the less used filters fold away
-    let more = $state(untrack(() => !!(filters.status || filters.year || (filters.sort && filters.sort !== "featured"))))
+    let more = $state(untrack(() => !!(filters.status || filters.year || (filters.sort && filters.sort !== "mixed"))))
     let states = $derived(Object.values(page.props.stateMap).filter(s => s.count > 0))
 
     function apply(changes = {}) {
         Object.assign(f, changes)
-        const data = { ...f, story: f.story ? 1 : "", year: f.year || "", sort: f.sort === "featured" ? "" : f.sort, page: "" }
+        const data = { ...f, story: f.story ? 1 : "", year: f.year || "", sort: f.sort === "mixed" ? "" : f.sort, page: "" }
         router.get("/plates", data, { preserveState: true, preserveScroll: true })
     }
 
@@ -61,6 +61,7 @@
         <label class="label {more ? '' : 'max-sm:hidden'}">
             Sort by
             <select class="input w-full" bind:value={f.sort} onchange={() => apply()}>
+                <option value="mixed">Mixed</option>
                 <option value="featured">Explanations first</option>
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>

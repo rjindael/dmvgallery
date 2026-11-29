@@ -4,8 +4,11 @@ from srv.db import Query, execute, raw, transaction
 from srv.http.response import back, redirect
 from srv.view import render
 
+SHUFFLE = raw("mod(id * 2654435761, 4294967296)")  # a fixed shuffle: every state mixed in, page 2 is always page 2
+
 SORTS = {
-    "featured": [raw("has_story DESC"), "-id"],
+    "mixed": [SHUFFLE],
+    "featured": [raw("has_story DESC"), SHUFFLE],
     "newest": [raw("year DESC NULLS LAST"), "-id"],
     "oldest": [raw("year ASC NULLS LAST"), "id"],
     "az": ["normalized", "id"],
@@ -20,7 +23,7 @@ def filtered(request):
         "status": request.input("status") or "",
         "year": request.int("year", 0),
         "story": request.input("story") in ("1", "true", "on"),
-        "sort": request.input("sort") if request.input("sort") in SORTS else "featured",
+        "sort": request.input("sort") if request.input("sort") in SORTS else "mixed",
     }
     q.search(f["q"]).in_state(f["state"]).status(f["status"])
     if f["year"]:
