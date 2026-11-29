@@ -37,6 +37,16 @@ const era = (code, slug, name, from, to, extra) => ({
 
 export const STYLES = {
     AL: [era("AL", "2020", "Sunrise beach", 2020, null, { ink: "#151515", cy: 0.535, cap: 0.46, width: 0.88, edge: "#e9dfb4", font: "Plate Flat", finish: "flat" })],
+    AR: [era("AR", "2006", "Diamond", 2006, null, { ink: "#151515", cy: 0.58, cap: 0.46, cx: 0.51, width: 0.9, edge: "#d9d9d9" })],
+    GA: [era("GA", "2012", "Peach State", 2012, null, { ink: "#2e2e33", cy: 0.525, cap: 0.44, cx: 0.52, width: 0.82, edge: "#e9e2d2" })],
+    MT: [era("MT", "2010", "Treasure State", 2010, null, { ink: "#f3f3f3", cy: 0.47, cap: 0.42, cx: 0.575, width: 0.7, edge: "#2c2f7e", finish: "paint" })],
+    NJ: [era("NJ", "1992", "Garden State", 1992, null, { ink: "#141414", cy: 0.51, cap: 0.45, width: 0.88, edge: "#e8e4a0" })],
+    PA: [era("PA", "2025", "Let Freedom Ring", 2025, null, { ink: "#13306b", cy: 0.52, cap: 0.46, width: 0.84, edge: "#eeeae0", font: "Plate Flat", finish: "flat" })],
+    VA: [era("VA", "2014", "Virginia Is for Lovers", 2014, null, { ink: "#1b3b7a", cy: 0.49, cap: 0.43, width: 0.92, edge: "#dedede" })],
+    NY: [era("NY", "2010", "Empire Gold", 2010, null, { ink: "#13213f", cy: 0.535, cap: 0.45, cx: 0.51, width: 0.86, edge: "#e2802c" })],
+    TX: [era("TX", "2012", "Texas Classic", 2012, null, { ink: "#141414", cy: 0.55, cap: 0.5, width: 0.92, edge: "#dedede" })],
+    VT: [era("VT", "1985", "Green Mountain State", 1985, null, { ink: "#f3f3ee", cy: 0.5, cap: 0.43, width: 0.9, edge: "#1d8a5e", finish: "paint" })],
+    WI: [era("WI", "2000", "America's Dairyland", 2000, null, { ink: "#1b1b1b", cy: 0.53, cap: 0.45, cx: 0.515, width: 0.88, edge: "#dcdcdc" })],
     AZ: [era("AZ", "1996", "Desert sunset", 1996, null, { ink: "#2d6b7a", cy: 0.5, cap: 0.47, cx: 0.54, width: 0.76, edge: "#e6dcc0", finish: "flat" })],
     CA: [
         ca("1963", "Black and gold", 1963, 1968, { ink: "#e3ad1b", cy: 0.612, cap: 0.46, edge: "#202020", finish: "paint" }),
