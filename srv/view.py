@@ -240,7 +240,7 @@ def render(component, props=None, status=200, head=None, title=None):
         return r
 
     app_name = config("app.name", "Circus")
-    full_title = f"{head['title']} · {app_name}" if head.get("title") else app_name
+    full_title = f"{head['title']} · {app_name}" if head.get("title") and head["title"] != app_name else app_name
     body = (
         _shell()
         .replace("{title}", html.escape(full_title))
