@@ -75,7 +75,7 @@
 
 <div class="page">
     <nav class="crumbs" aria-label="Breadcrumb">
-        <Link href="/plates">Browse</Link> › <Link href="/states/{plate.state.slug}">{plate.state.name}</Link> › <span>{plate.text}</span>
+        <Link href="/plates">Browse</Link> › <Link href="/states/{plate.state.slug}">{plate.state.name}</Link> › <span class="font-mono">{plateText(plate.text, plate.state_code)}</span>
     </nav>
 
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
